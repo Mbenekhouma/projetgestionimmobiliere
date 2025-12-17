@@ -85,6 +85,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       bottomNavigationBar: BottomNavbarWidget(
         activeTab: 'accueil',
+        hasSearchBar: true,
+        searchFocusNode: _searchFocusNode,
         //searchFocusNode: _searchFocusNode, // le focus sera géré directement dans BottomNavbarWidget
       ),
     );

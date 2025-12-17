@@ -4,54 +4,45 @@ import 'package:go_router/go_router.dart';
 class BottomNavbarWidget extends StatelessWidget {
   final String activeTab;
   final FocusNode? searchFocusNode;
+  final bool hasSearchBar;
 
   const BottomNavbarWidget({
     super.key,
     required this.activeTab,
     this.searchFocusNode,
+    this.hasSearchBar = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return BottomNavigationBar(
       type: BottomNavigationBarType.fixed,
-      backgroundColor: Colors.white,
-      elevation: 8,
       currentIndex: _getIndex(activeTab),
+      selectedItemColor: Colors.indigo,
+      unselectedItemColor: Colors.grey,
+
       onTap: (index) {
         final tab = _getTab(index);
 
         switch (tab) {
           case 'accueil':
-            if (ModalRoute.of(context)?.settings.name != '/home') {
-              context.go('/home');
-            }
+            context.go('/home');
             break;
-          case 'produits':
-            if (ModalRoute.of(context)?.settings.name != '/produits/vente') {
-              context.go('/produits/vente');
-            }
-            break;
-          case 'recherche':
-            if (ModalRoute.of(context)?.settings.name != '/home') {
-              context.go('/home');
-            }
-            if (searchFocusNode != null) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                searchFocusNode!.requestFocus();
-              });
-            }
-            break;
-          case 'profil':
-            if (ModalRoute.of(context)?.settings.name != '/profil') {
-              context.go('/profil');
-            }
 
+          case 'produits':
+            context.go('/produits/vente');
+            break;
+
+          case 'recherche':
+            _handleSearchTap(context);
+            break;
+
+          case 'profil':
+            context.go('/profil');
             break;
         }
       },
-      selectedItemColor: Colors.indigo,
-      unselectedItemColor: Colors.grey,
+
       items: const [
         BottomNavigationBarItem(
           icon: Icon(Icons.home_rounded),
@@ -73,6 +64,27 @@ class BottomNavbarWidget extends StatelessWidget {
     );
   }
 
+  // =======================
+  // LOGIQUE RECHERCHE
+  // =======================
+  void _handleSearchTap(BuildContext context) {
+    if (hasSearchBar && searchFocusNode != null) {
+      // ✅ La page possède déjà une recherche
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        searchFocusNode!.requestFocus();
+      });
+    } else {
+      // ❌ Pas de recherche → retour accueil
+      context.go('/home');
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        FocusScope.of(context).requestFocus(
+          FocusNode(),
+        );
+      });
+    }
+  }
+
   int _getIndex(String tab) {
     switch (tab) {
       case 'produits':
@@ -82,7 +94,7 @@ class BottomNavbarWidget extends StatelessWidget {
       case 'profil':
         return 3;
       default:
-        return 0; // Accueil
+        return 0;
     }
   }
 
