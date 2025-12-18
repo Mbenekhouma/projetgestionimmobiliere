@@ -1,90 +1,222 @@
-// Importation du package principal de Flutter pour les widgets Material.
-import 'package:flutter/material.dart';
+// ============================================================================
+// FICHIER : lib/screens/login_screen.dart (Connexion + Inscription combinées)
+// ============================================================================
 
-// Importation de GoRouter pour avoir accès aux fonctionnalités de navigation
-// comme context.go() si on voulait ajouter un lien vers une page d'inscription par exemple.
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:go_router/go_router.dart';
 
-// Importation de Riverpod pour pouvoir interagir avec nos providers.
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../repositories/auth_repository.dart';
 
-// Importation du provider d'authentification que nous avons créé.
-// C'est lui qui contient l'état "connecté / déconnecté".
-import '../providers/auth_provider.dart';
-
-/// L'écran de connexion.
-/// On le transforme en `ConsumerWidget` au lieu de `StatelessWidget`.
-/// Cela nous donne accès à un paramètre spécial, `ref`, dans la méthode `build`.
-/// C'est notre "télécommande" pour interagir avec les providers.
-class LoginScreen extends ConsumerWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
+
   @override
-  // La méthode build prend maintenant un deuxième paramètre : WidgetRef ref.
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Scaffold est la structure de base de notre page.
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _fullNameController = TextEditingController();
+
+  final _formKey = GlobalKey<FormState>();
+
+  bool _isLoginMode = true;
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _fullNameController.dispose();
+    super.dispose();
+  }
+
+  /// Récupère le rôle Firestore dans users/{uid}.role
+  /// Retourne 'user' par défaut si doc/champ absent.
+  Future<String> _getRole(String uid) async {
+    final doc = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .get()
+        .timeout(const Duration(seconds: 10));
+
+    if (!doc.exists) return 'user';
+
+    final data = doc.data();
+    final role = data?['role'];
+
+    if (role is String && role.trim().isNotEmpty) {
+      return role.trim();
+    }
+    return 'user';
+  }
+
+  Future<void> _submit() async {
+    print("DEBUG: _submit called");
+    
+    // 1) Validation
+    final form = _formKey.currentState;
+    if (form == null || !form.validate()) {
+      print("DEBUG: Validation failed");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Veuillez corriger les erreurs (champs rouges)")),
+      );
+      return;
+    }
+    print("DEBUG: Validation success");
+
+    // 2) Loading
+    setState(() => _isLoading = true);
+
+    try {
+      final authRepo = ref.read(authRepositoryProvider);
+
+      print("DEBUG: Starting Auth...");
+      // 3) Auth
+      if (_isLoginMode) {
+        await authRepo.signIn(
+          email: _emailController.text.trim(),
+          password: _passwordController.text.trim(),
+        );
+        print("DEBUG: SignIn complete");
+      } else {
+        await authRepo.signUp(
+          email: _emailController.text.trim(),
+          password: _passwordController.text.trim(),
+          fullName: _fullNameController.text.trim(),
+        );
+      }
+
+      // 4) Utilisateur courant
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        throw Exception("Utilisateur null après authentification.");
+      }
+
+      // 5) Rôle Firestore
+      final roleStr = await _getRole(user.uid);
+
+      // 6) Toujours vérifier mounted après await
+      if (!mounted) return;
+
+      // (Optionnel) debug snack
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("✅ Connecté • rôle = $roleStr"),
+          backgroundColor: Colors.green,
+          duration: const Duration(seconds: 1),
+        ),
+      );
+
+      // 7) Redirection (pas de Future.delayed => pas de warning async gap)
+      final target = (roleStr == 'admin')
+          ? '/admin'
+          : (roleStr == 'proprietaire')
+          ? '/profilProprio'
+          : '/home';
+
+      context.go(target);
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("❌ ${e.code}: ${e.message ?? ''}"),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("❌ $e"),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        // On rend le titre un peu plus centré et stylé.
-        title: const Text("Bienvenue sur DakarConnect"),
-        centerTitle: true,
+        title: Text(_isLoginMode ? 'Connexion' : 'Inscription'),
       ),
-      // Le corps de la page. On ajoute du Padding pour aérer les éléments.
-      body: Padding(
-        padding: const EdgeInsets.all(24.0),
-        // On utilise un SingleChildScrollView pour éviter les erreurs de dépassement
-        // lorsque le clavier s'affiche sur des écrans plus petits.
+      body: Center(
         child: SingleChildScrollView(
-          // Column nous permet d'empiler nos widgets verticalement.
-          child: Column(
-            // Aligne les enfants au centre de l'espace vertical.
-            mainAxisAlignment: MainAxisAlignment.center,
-            // Étire les enfants pour qu'ils prennent toute la largeur.
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Un petit espace en haut pour centrer visuellement le formulaire.
-              const SizedBox(height: 80),
+          padding: const EdgeInsets.all(24.0),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!_isLoginMode) ...[
+                  TextFormField(
+                    controller: _fullNameController,
+                    decoration: const InputDecoration(labelText: 'Nom complet'),
+                    validator: (value) {
+                      final v = (value ?? '').trim();
+                      if (v.isEmpty) return 'Veuillez entrer votre nom.';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                ],
 
-              // Champ de saisie pour l'adresse e-mail.
-              const TextField(
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  labelText: 'Adresse e-mail',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.email_outlined),
+                TextFormField(
+                  controller: _emailController,
+                  decoration: const InputDecoration(labelText: 'Email'),
+                  keyboardType: TextInputType.emailAddress,
+                  validator: (value) {
+                    final v = (value ?? '').trim();
+                    if (v.isEmpty) return 'Veuillez entrer votre email.';
+                    if (!v.contains('@')) return 'Email invalide.';
+                    return null;
+                  },
                 ),
-              ),
-              const SizedBox(height: 20),
-              // Champ de saisie pour le mot de passe.
-              const TextField(
-                obscureText: true, // Cache le texte saisi.
-                decoration: InputDecoration(
-                  labelText: 'Mot de passe',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.lock_outline),
+                const SizedBox(height: 16),
+
+                TextFormField(
+                  controller: _passwordController,
+                  decoration: const InputDecoration(labelText: 'Mot de passe'),
+                  obscureText: true,
+                  validator: (value) {
+                    final v = (value ?? '').trim();
+                    if (v.length < 6) {
+                      return 'Le mot de passe doit faire au moins 6 caractères.';
+                    }
+                    return null;
+                  },
                 ),
-              ),
-              const SizedBox(height: 40),
-// Le bouton de connexion qui va simuler l'authentification.
-              ElevatedButton(
-                // La fonction qui s'exécute lors du clic.
-                onPressed: () {
-                  // C'EST LA LIGNE LA PLUS IMPORTANTE DE CE TEST :
-                  // 1. `ref.read(...)` : On demande à Riverpod de nous donner accès à un provider.
-                  //    On utilise `read` car on ne fait que changer la valeur une fois, on n'a pas
-                  //    besoin d'écouter les changements en continu ici.
-                  // 2. `authStateProvider.notifier` : On demande l'accès au "contrôleur" du provider,
-                  //    celui qui a le droit de modifier l'état.
-                  // 3. `.state = true` : On change la valeur de l'état de `false` à `true`.
-                  ref.read(authStateProvider.notifier).state = true;
-                  // Dès que cette ligne est exécutée, GoRouter, qui écoute ce provider,
-                  // va voir que l'état a changé. Il va ré-évaluer sa logique de redirection
-                  // et nous envoyer automatiquement vers la page d'accueil ('/home'). Magique !
-                },
-                // On personnalise un peu le style du bouton.
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                const SizedBox(height: 24),
+
+                _isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : ElevatedButton(
+                  onPressed: _submit,
+                  child: Text(_isLoginMode ? 'Se connecter' : "S'inscrire"),
                 ),
-                // Le texte affiché sur le bouton.
-                child: const Text('Se Connecter (Simulation)'),
-              ),        ],       ),       ),     ),  );   }  }
+
+                TextButton(
+                  onPressed: _isLoading
+                      ? null
+                      : () => setState(() => _isLoginMode = !_isLoginMode),
+                  child: Text(
+                    _isLoginMode
+                        ? "Pas de compte ? S'inscrire"
+                        : "Déjà un compte ? Se connecter",
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

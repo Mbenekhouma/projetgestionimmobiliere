@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../providers/auth_provider.dart';
 
-class BottomNavbarWidget extends StatelessWidget {
+class BottomNavbarWidget extends ConsumerWidget {
   final String activeTab;
   final FocusNode? searchFocusNode;
 
@@ -12,7 +14,12 @@ class BottomNavbarWidget extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // 🔍 Observer le rôle de l'utilisateur
+    final roleAsync = ref.watch(userRoleStreamProvider);
+    final userRole = roleAsync.asData?.value ?? UserRole.unknown;
+    final isAdmin = userRole == UserRole.admin;
+
     return BottomNavigationBar(
       type: BottomNavigationBarType.fixed,
       backgroundColor: Colors.white,
@@ -23,51 +30,41 @@ class BottomNavbarWidget extends StatelessWidget {
 
         switch (tab) {
           case 'accueil':
-            if (ModalRoute.of(context)?.settings.name != '/home') {
-              context.go('/home');
-            }
+            context.go('/home');
             break;
           case 'produits':
-            if (ModalRoute.of(context)?.settings.name != '/produits/vente') {
-              context.go('/produits/vente');
-            }
+            context.goNamed('produits', pathParameters: {'type': 'vente'});
             break;
           case 'recherche':
-            if (ModalRoute.of(context)?.settings.name != '/home') {
-              context.go('/home');
-            }
-            if (searchFocusNode != null) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                searchFocusNode!.requestFocus();
-              });
-            }
+            context.goNamed('search');
             break;
           case 'profil':
-            if (ModalRoute.of(context)?.settings.name != '/profil') {
-              context.go('/profil');
+            if (isAdmin) {
+              context.goNamed('admin');
+            } else {
+              context.goNamed('profilProprio');
             }
-
             break;
         }
       },
       selectedItemColor: Colors.indigo,
       unselectedItemColor: Colors.grey,
-      items: const [
-        BottomNavigationBarItem(
+      items: [
+        const BottomNavigationBarItem(
           icon: Icon(Icons.home_rounded),
           label: "Accueil",
         ),
-        BottomNavigationBarItem(
+        const BottomNavigationBarItem(
           icon: Icon(Icons.list_alt_rounded),
           label: "Produits",
         ),
-        BottomNavigationBarItem(
+        const BottomNavigationBarItem(
           icon: Icon(Icons.search_rounded),
           label: "Recherche",
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.person_rounded),
-          label: "Profil",
+          icon: Icon(isAdmin ? Icons.dashboard : Icons.person_rounded),
+          label: isAdmin ? "Admin" : "Profil",
         ),
       ],
     );

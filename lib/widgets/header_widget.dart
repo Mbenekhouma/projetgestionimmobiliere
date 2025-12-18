@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
-import '../screens/login_register_page.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../repositories/auth_repository.dart';
 
-class HeaderWidget extends StatelessWidget {
+class HeaderWidget extends ConsumerWidget {
   const HeaderWidget({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final size = MediaQuery.of(context).size;
+    final user = FirebaseAuth.instance.currentUser;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -73,37 +77,38 @@ class HeaderWidget extends StatelessWidget {
             ),
           ),
 
-
-
-          // === BOUTON CONNEXION ===
-          SizedBox(
-            height: size.height * 0.045,
-            child: ElevatedButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const LoginRegisterPage()),
-                );
+          // === BOUTON CONNEXION / ICONE DECONNEXION ===
+          if (user == null)
+            SizedBox(
+              height: size.height * 0.045,
+              child: ElevatedButton(
+                onPressed: () => context.go('/login'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.indigo,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text(
+                  "Connexion",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            )
+          else
+            IconButton(
+              onPressed: () async {
+                await ref.read(authRepositoryProvider).signOut();
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.indigo,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text(
-                "Connexion",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
+              icon: const Icon(Icons.logout, color: Colors.redAccent),
+              tooltip: "Se déconnecter",
             ),
-          ),
       ]),
-
     );
   }
 }

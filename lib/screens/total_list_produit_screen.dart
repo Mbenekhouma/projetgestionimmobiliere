@@ -20,6 +20,7 @@ class _TotalListProduitScreenState extends State<TotalListProduitScreen> {
 
   final List<Map<String, dynamic>> allProduits = [
     {
+      'id': '1',
       'image': 'assets/images/maison1.jpg',
       'description': 'Belle maison moderne avec jardin',
       'prix': '45 000 000 FCFA',
@@ -28,6 +29,7 @@ class _TotalListProduitScreenState extends State<TotalListProduitScreen> {
       'lieu': 'Dakar',
     },
     {
+      'id': '2',
       'image': 'assets/images/studio10.jpg',
       'description': 'Studio bien placé proche université',
       'prix': '8 000 000 FCFA',
@@ -36,6 +38,7 @@ class _TotalListProduitScreenState extends State<TotalListProduitScreen> {
       'lieu': 'Saint-Louis',
     },
     {
+      'id': '3',
       'image': 'assets/images/app1.jpg',
       'description': 'Appartement spacieux au centre-ville',
       'prix': '30 000 000 FCFA',
@@ -44,6 +47,7 @@ class _TotalListProduitScreenState extends State<TotalListProduitScreen> {
       'lieu': 'Thiès',
     },
     {
+      'id': '4',
       'image': 'assets/images/maison2.jpg',
       'description': 'Maison à louer à Dakar',
       'prix': '350 000 FCFA / mois',
@@ -52,6 +56,7 @@ class _TotalListProduitScreenState extends State<TotalListProduitScreen> {
       'lieu': 'Dakar',
     },
     {
+      'id': '5',
       'image': 'assets/images/app2.jpg',
       'description': 'Appartement 3 chambres à Mermoz',
       'prix': '250 000 FCFA / mois',
@@ -60,6 +65,7 @@ class _TotalListProduitScreenState extends State<TotalListProduitScreen> {
       'lieu': 'Mermoz',
     },
     {
+      'id': '6',
       'image': 'assets/images/studio3.jpg',
       'description': 'Studio moderne à Sicap',
       'prix': '130 000 FCFA / mois',
@@ -101,79 +107,84 @@ class _TotalListProduitScreenState extends State<TotalListProduitScreen> {
                 itemCount: produits.length,
                 itemBuilder: (context, index) {
                   final produit = produits[index];
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 20),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 8,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ClipRRect(
-                          borderRadius:
-                          const BorderRadius.vertical(top: Radius.circular(20)),
-                          child: Image.asset(
-                            produit['image'],
-                            height: 200,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stack) =>
-                            const Icon(Icons.image_not_supported,
-                                size: 100, color: Colors.grey),
+                  return GestureDetector(
+                    onTap: () {
+                      context.push('/property/${produit['id']}');
+                    },
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 20),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 8,
+                            offset: const Offset(0, 4),
                           ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                produit['description'],
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                produit['prix'],
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.indigo,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Row(
-                                mainAxisAlignment:
-                                MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    produit['categorie'],
-                                    style: const TextStyle(
-                                        fontSize: 14, color: Colors.grey),
-                                  ),
-                                  Text(
-                                    produit['lieu'],
-                                    style: const TextStyle(
-                                        fontSize: 14, color: Colors.grey),
-                                  ),
-                                ],
-                              ),
-                            ],
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ClipRRect(
+                            borderRadius:
+                            const BorderRadius.vertical(top: Radius.circular(20)),
+                            child: Image.asset(
+                              produit['image'],
+                              height: 200,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stack) =>
+                              const Icon(Icons.image_not_supported,
+                                  size: 100, color: Colors.grey),
+                            ),
                           ),
-                        ),
-                      ],
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  produit['description'],
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  produit['prix'],
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.indigo,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  mainAxisAlignment:
+                                  MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      produit['categorie'],
+                                      style: const TextStyle(
+                                          fontSize: 14, color: Colors.grey),
+                                    ),
+                                    Text(
+                                      produit['lieu'],
+                                      style: const TextStyle(
+                                          fontSize: 14, color: Colors.grey),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 },

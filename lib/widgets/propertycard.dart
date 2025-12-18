@@ -50,19 +50,19 @@ class PropertyCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "${property.type} - ${property.price.toStringAsFixed(0)} €",
+                        "${property.type} - ${property.prix.toStringAsFixed(0)} FCFA",
                         style: const TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 16),
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        property.title,
+                        property.titre,
                         style: const TextStyle(fontSize: 15),
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        property.address,
+                        property.adresse,
                         style: TextStyle(fontSize: 13, color: Colors.grey[600]),
                         overflow: TextOverflow.ellipsis,
                       ),
