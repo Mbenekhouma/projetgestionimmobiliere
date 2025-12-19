@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../../repositories/auth_repository.dart';
+import '../../screens/home_screen.dart';
+import '../../screens/user_profile.dart';
 
 class LoginForm extends StatefulWidget {
   final TabController tabController;
@@ -12,13 +17,73 @@ class LoginForm extends StatefulWidget {
 class _LoginFormState extends State<LoginForm> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+
+  final AuthRepository _authRepository = AuthRepository();
+
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _login() async {
+    setState(() => _isLoading = true);
+
+    try {
+      // 🔐 LOGIN
+      final user = await _authRepository.login(
+        email: emailController.text.trim(),
+        password: passwordController.text.trim(),
+      );
+
+      if (user == null || !mounted) return;
+
+      // 🔥 RÉCUPÉRATION DU RÔLE
+      final role = await _authRepository.getUserRole(user.uid);
+
+      if (!mounted) return;
+
+      // 🔀 REDIRECTION SELON LE RÔLE
+      if (role == 'admin') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('✅ Admin connecté'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else if (role == 'client') {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const UserProfilePage()),
+        );
+      } else if (role == 'proprietaire') {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+        );
+      } else {
+        // ⚠️ rôle inconnu
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Rôle utilisateur inconnu'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } on FirebaseAuthException catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message ?? "Erreur de connexion"),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -44,6 +109,7 @@ class _LoginFormState extends State<LoginForm> {
 
           TextField(
             controller: emailController,
+            keyboardType: TextInputType.emailAddress,
             decoration: InputDecoration(
               labelText: "Adresse e-mail",
               prefixIcon: const Icon(Icons.email_outlined, color: mainColor),
@@ -78,7 +144,7 @@ class _LoginFormState extends State<LoginForm> {
               fillColor: mainColor.withOpacity(0.05),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 25),
 
           SizedBox(
             width: double.infinity,
@@ -90,11 +156,13 @@ class _LoginFormState extends State<LoginForm> {
                   borderRadius: BorderRadius.circular(30),
                 ),
               ),
-              onPressed: () {},
-              child: const Text(
-                "Se connecter",
-                style: TextStyle(fontSize: 18, color: Colors.white),
-              ),
+              onPressed: _isLoading ? null : _login,
+              child: _isLoading
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : const Text(
+                      "Se connecter",
+                      style: TextStyle(fontSize: 18, color: Colors.white),
+                    ),
             ),
           ),
 

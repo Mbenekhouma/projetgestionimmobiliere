@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "411400865996",
+    "project_id": "gestionimmo-60eea",
+    "storage_bucket": "gestionimmo-60eea.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:411400865996:android:428e15514b7d84c38e5a69",
+        "android_client_info": {
+          "package_name": "com.example.projetgestionimmobilier"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBOjan4mPOjnT_qQ5HpU-gIO3Mv9_jaszk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

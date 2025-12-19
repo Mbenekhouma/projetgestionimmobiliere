@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'config/router.dart';
+import 'package:firebase_core/firebase_core.dart';
 
-void main() {
-  runApp(
-    const ProviderScope(
-      child: MyApp(),
-    ),
-  );
+import 'config/router.dart';
+// si tu as firebase_options.dart, on l’ajoutera après
+
+Future<void> main() async {
+  //  OBLIGATOIRE pour Firebase
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // INITIALISATION FIREBASE
+  await Firebase.initializeApp();
+
+  runApp(const ProviderScope(child: MyApp()));
 }
 
 class MyApp extends ConsumerWidget {
@@ -15,11 +20,10 @@ class MyApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // On récupère le GoRouter depuis le provider
     final router = ref.watch(routerProvider);
 
     return MaterialApp.router(
-      routerConfig: router,               // 👈 on branché GoRouter ici
+      routerConfig: router,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         primarySwatch: Colors.indigo,

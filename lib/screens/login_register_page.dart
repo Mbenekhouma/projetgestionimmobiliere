@@ -3,7 +3,7 @@ import '../widgets/bottom_navbar_widget.dart';
 import '../widgets/widgets_login/header_login.dart';
 import '../widgets/widgets_login/login_form.dart';
 import '../widgets/widgets_login/register_form.dart';
-import './home_screen.dart';
+import 'home_screen.dart';
 
 class LoginRegisterPage extends StatefulWidget {
   const LoginRegisterPage({super.key});
@@ -45,10 +45,7 @@ class _LoginRegisterPageState extends State<LoginRegisterPage>
         ],
       ),
 
-      bottomNavigationBar: BottomNavbarWidget(
-        activeTab: _activeTab,
-
-      ),
+      bottomNavigationBar: BottomNavbarWidget(activeTab: _activeTab),
     );
   }
 }
