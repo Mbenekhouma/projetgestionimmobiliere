@@ -37,9 +37,10 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
                   context,
                   PropertyModel(
                     id: DateTime.now().millisecondsSinceEpoch.toString(),
-                    title: titleController.text,
-                    address: addressController.text,
-                    price: double.tryParse(priceController.text) ?? 0,
+                    proprietaireId: 'temp_id', // Sera mis à jour par l'appelant ou via auth
+                    titre: titleController.text,
+                    adresse: addressController.text,
+                    prix: double.tryParse(priceController.text) ?? 0,
                     type: typeController.text,
                     surface: int.tryParse(surfaceController.text) ?? 0,
                     imageUrl: null,

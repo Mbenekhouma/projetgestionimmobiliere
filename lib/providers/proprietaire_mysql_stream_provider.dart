@@ -26,7 +26,7 @@
 // -----------------------------------------------------------------------------
 // Importation des bibliothèques nécessaires
 // -----------------------------------------------------------------------------
-import 'dart:async';
+/*import 'dart:async';
 // → pour Stream, StreamController, Timer (polling)
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,7 +55,7 @@ import '../services/admin_repository_mysql.dart';
 //
 // ============================================================================
 
-final incidentsStreamProvider =
+final proprietaireStreamProvider =
 StreamProvider.autoDispose<List<Proprietaire>>((ref) {
 
   // ---------------------------------------------------------------------------
@@ -68,7 +68,7 @@ StreamProvider.autoDispose<List<Proprietaire>>((ref) {
   //   - addIncident()
   //   - deleteIncident()
   //
-  final repo = ref.read(incidentRepositoryMySqlProvider);
+ // final repo = ref.read(proprietaireRepositoryMySqlProvider);
 
   // ---------------------------------------------------------------------------
   // 2) Création du StreamController
@@ -160,4 +160,4 @@ StreamProvider.autoDispose<List<Proprietaire>>((ref) {
   //   final asyncList = ref.watch(incidentsStreamProvider);
   //
   return controller.stream;
-});
+});*/

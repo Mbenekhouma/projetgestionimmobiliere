@@ -52,6 +52,7 @@ class CategoryWidget extends StatelessWidget {
               final isSelected = selectedCategory == cat['id'];
 
               return GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () => onSelect(cat['id'] as String),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 250),

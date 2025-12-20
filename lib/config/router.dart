@@ -14,6 +14,7 @@ import '../screens/category_screen.dart';
 import '../screens/total_list_produit_screen.dart';
 import '../screens/produit_search_screen.dart';
 import '../screens/property_detail_screen.dart';
+import '../screens/client_profile_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   // ✅ on WATCH ici (important)
@@ -51,6 +52,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/profilProprio',
         name: 'profilProprio',
         builder: (_, __) => UserProfilePage(),
+      ),
+      GoRoute(
+        path: '/clientProfile',
+        name: 'clientProfile',
+        builder: (_, __) => const ClientProfilePage(),
       ),
       GoRoute(
         path: '/search',
@@ -105,35 +111,32 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
 
     redirect: (context, state) {
-      // 1) attendre FirebaseAuth
-      if (authAsync.isLoading) return null;
-      if (authAsync.hasError) return '/home';
-
-      // 2) si connecté, attendre rôle
-      if (isLoggedIn && (roleAsync.isLoading || role == UserRole.unknown)) {
-        return null;
-      }
-
       final loc = state.matchedLocation;
 
-      // 🔒 protéger /admin
+      // 1) Attendre que les données initiales soient là (évite les sauts)
+      if (authAsync.isLoading || (isLoggedIn && roleAsync.isLoading)) return null;
+
+      // 🔒 PROTÉGER /admin
       if (loc == '/admin') {
         if (!isLoggedIn) return '/login';
         if (role != UserRole.admin) return '/home';
       }
 
-      // 🔒 protéger /profilProprio
+      // 🔒 PROTÉGER /profilProprio (propriétaires uniquement)
       if (loc == '/profilProprio') {
         if (!isLoggedIn) return '/login';
         if (role != UserRole.proprietaire) return '/home';
       }
 
-      // ✅ Redirection automatique vers la “landing page” selon le rôle
-      // IMPORTANT : c’est ça qui te manquait.
-      if (isLoggedIn && (loc == '/login' || loc == '/home')) {
-        // if (role == UserRole.admin) return '/admin'; // REMOVED: Admins also go to Home
-        // if (role == UserRole.proprietaire) return '/profilProprio'; // REMOVED
-        return '/home'; // All authenticated users go to home
+      // 🔒 PROTÉGER /clientProfile (utilisateurs simples uniquement)
+      if (loc == '/clientProfile') {
+        if (!isLoggedIn) return '/login';
+        if (role != UserRole.user) return '/home';
+      }
+
+      // 🔄 ÉVITER /login si déjà connecté
+      if (isLoggedIn && loc == '/login') {
+        return '/home';
       }
 
       return null;
@@ -142,12 +145,11 @@ final routerProvider = Provider<GoRouter>((ref) {
 });
 
 class GoRouterRefreshNotifier extends ChangeNotifier {
-  GoRouterRefreshNotifier(this.ref) {
+  GoRouterRefreshNotifier(Ref ref) {
     _sub1 = ref.listen(authStateChangesProvider, (_, __) => notifyListeners());
     _sub2 = ref.listen(userRoleStreamProvider, (_, __) => notifyListeners());
   }
 
-  final Ref ref;
   late final ProviderSubscription _sub1;
   late final ProviderSubscription _sub2;
 

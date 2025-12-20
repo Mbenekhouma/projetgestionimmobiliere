@@ -20,9 +20,9 @@ class _EditPropertyPageState extends State<EditPropertyPage> {
   @override
   void initState() {
     super.initState();
-    titleController = TextEditingController(text: widget.property.title);
-    addressController = TextEditingController(text: widget.property.address);
-    priceController = TextEditingController(text: widget.property.price.toString());
+    titleController = TextEditingController(text: widget.property.titre);
+    addressController = TextEditingController(text: widget.property.adresse);
+    priceController = TextEditingController(text: widget.property.prix.toString());
     surfaceController = TextEditingController(text: widget.property.surface.toString());
     typeController = TextEditingController(text: widget.property.type);
   }
@@ -49,9 +49,10 @@ class _EditPropertyPageState extends State<EditPropertyPage> {
                   context,
                   PropertyModel(
                     id: widget.property.id,
-                    title: titleController.text,
-                    address: addressController.text,
-                    price: double.tryParse(priceController.text) ?? widget.property.price,
+                    proprietaireId: widget.property.proprietaireId,
+                    titre: titleController.text,
+                    adresse: addressController.text,
+                    prix: double.tryParse(priceController.text) ?? widget.property.prix,
                     type: typeController.text,
                     surface: int.tryParse(surfaceController.text) ?? widget.property.surface,
                     imageUrl: widget.property.imageUrl,

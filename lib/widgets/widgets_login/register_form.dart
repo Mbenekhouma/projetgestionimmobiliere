@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../repositories/auth_repository.dart';
 
-class RegisterForm extends StatefulWidget {
+class RegisterForm extends ConsumerStatefulWidget {
   final TabController tabController;
 
   const RegisterForm({super.key, required this.tabController});
 
   @override
-  State<RegisterForm> createState() => _RegisterFormState();
+  ConsumerState<RegisterForm> createState() => _RegisterFormState();
 }
 
-class _RegisterFormState extends State<RegisterForm> {
+class _RegisterFormState extends ConsumerState<RegisterForm> {
   final prenomController = TextEditingController();
   final nomController = TextEditingController();
   final emailController = TextEditingController();
@@ -24,6 +26,48 @@ class _RegisterFormState extends State<RegisterForm> {
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
+  }
+
+  bool _isLoading = false;
+
+  Future<void> _register() async {
+    final prenom = prenomController.text.trim();
+    final nom = nomController.text.trim();
+    final email = emailController.text.trim();
+    final password = passwordController.text.trim();
+
+    if (prenom.isEmpty || nom.isEmpty || email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Veuillez remplir tous les champs')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      await ref.read(authRepositoryProvider).signUp(
+            email: email,
+            password: password,
+            fullName: '$prenom $nom',
+          );
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Inscription réussie ! Vous pouvez vous connecter.')),
+        );
+        widget.tabController.animateTo(0);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur d\'inscription : $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   @override
@@ -123,11 +167,17 @@ class _RegisterFormState extends State<RegisterForm> {
                   borderRadius: BorderRadius.circular(30),
                 ),
               ),
-              onPressed: () {},
-              child: const Text(
-                "S'inscrire",
-                style: TextStyle(fontSize: 18, color: Colors.white),
-              ),
+              onPressed: _isLoading ? null : _register,
+              child: _isLoading
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    )
+                  : const Text(
+                      "S'inscrire",
+                      style: TextStyle(fontSize: 18, color: Colors.white),
+                    ),
             ),
           ),
 

@@ -14,11 +14,11 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // 🛡️ Firebase App Check — MODE DEBUG (DEV)
+  /* 🛡️ Firebase App Check — MODE DEBUG (DEV)
   await FirebaseAppCheck.instance.activate(
     androidProvider: AndroidProvider.debug,
     appleProvider: AppleProvider.debug,
-  );
+  );*/
 
   runApp(
     const ProviderScope(

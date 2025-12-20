@@ -19,6 +19,7 @@ class BottomNavbarWidget extends ConsumerWidget {
     final roleAsync = ref.watch(userRoleStreamProvider);
     final userRole = roleAsync.asData?.value ?? UserRole.unknown;
     final isAdmin = userRole == UserRole.admin;
+    final isProprietaire = userRole == UserRole.proprietaire;
 
     return BottomNavigationBar(
       type: BottomNavigationBarType.fixed,
@@ -41,8 +42,10 @@ class BottomNavbarWidget extends ConsumerWidget {
           case 'profil':
             if (isAdmin) {
               context.goNamed('admin');
-            } else {
+            } else if (isProprietaire) {
               context.goNamed('profilProprio');
+            } else {
+              context.goNamed('clientProfile');
             }
             break;
         }

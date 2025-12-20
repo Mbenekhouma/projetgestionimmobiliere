@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:go_router/go_router.dart';
+
 import '../providers/auth_provider.dart';
 import '../widgets/header_widget.dart';
 import '../widgets/search_bar_widget.dart';
@@ -8,7 +10,6 @@ import '../widgets/category_widget.dart';
 import '../widgets/type_buttons_widget.dart';
 import '../widgets/bottom_navbar_widget.dart';
 import '../widgets/nos_produits_widget.dart';
-import 'package:go_router/go_router.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -24,17 +25,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    print("🔥 HomeScreen build() appelé");
+    debugPrint("🔥 HomeScreen build() appelé");
 
-    // ✅ Ici c'est safe (pas dans Builder)
-    final user = FirebaseAuth.instance.currentUser;
+    // ✅ IMPORTANT: écouter le stream auth (rebuild auto quand signOut)
+    final authAsync = ref.watch(authStateChangesProvider);
+    final user = authAsync.asData?.value; // User? (null si déconnecté)
+
+    // Rôle (optionnel)
     final roleAsync = ref.watch(userRoleStreamProvider);
-
-    String roleStr = "loading...";
-    roleAsync.when(
-      data: (r) => roleStr = r.name, // .name donne "admin", "proprietaire"...
-      loading: () => roleStr = "loading...",
-      error: (_, __) => roleStr = "error",
+    final roleStr = roleAsync.when(
+      data: (r) => r.name,
+      loading: () => "loading...",
+      error: (_, __) => "error",
     );
 
     return Scaffold(
@@ -42,7 +44,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       body: SafeArea(
         child: ListView(
           children: [
-            // ✅ DEBUG HEADER (sans Builder)
+            // ✅ DEBUG
             if (user != null)
               Container(
                 color: Colors.black87,
@@ -98,11 +100,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               selectedCategory: selectedCategory,
               onSelect: (id) {
                 setState(() => selectedCategory = id);
-
-                context.goNamed(
-                  'category',
-                  pathParameters: {'category': id},
-                );
+                context.goNamed('category', pathParameters: {'category': id});
               },
             ),
 
@@ -110,9 +108,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: BottomNavbarWidget(
-        activeTab: 'accueil',
-      ),
+      bottomNavigationBar: const BottomNavbarWidget(activeTab: 'accueil'),
     );
   }
 

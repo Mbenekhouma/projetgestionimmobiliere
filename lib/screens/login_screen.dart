@@ -57,7 +57,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _submit() async {
     print("DEBUG: _submit called");
-    
+
     // 1) Validation
     final form = _formKey.currentState;
     if (form == null || !form.validate()) {

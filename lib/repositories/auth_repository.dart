@@ -28,6 +28,9 @@ class AuthRepository {
       password: password,
     );
 
+    // Mettre à jour le displayName dans Firebase Auth
+    await cred.user!.updateDisplayName(fullName);
+
     // créer doc users/{uid} avec rôle par défaut
     await _db.collection('users').doc(cred.user!.uid).set({
       'email': email,
@@ -54,8 +57,4 @@ class AuthRepository {
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository(FirebaseAuth.instance, FirebaseFirestore.instance);
-});
-
-final authStateChangesProvider = StreamProvider<User?>((ref) {
-  return ref.watch(authRepositoryProvider).authStateChanges;
 });

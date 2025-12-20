@@ -288,7 +288,12 @@ class _AdminProprietairesScreenState
         ]
       ),
     ),
-      bottomNavigationBar: const BottomNavbarWidget(activeTab: ''),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _openCreateDialog,
+        backgroundColor: Colors.indigo,
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
+      bottomNavigationBar: const BottomNavbarWidget(activeTab: 'profil'),
     );
   }
 }
