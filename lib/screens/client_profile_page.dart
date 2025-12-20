@@ -11,7 +11,7 @@ class ClientProfilePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = FirebaseAuth.instance.currentUser;
-
+    //ajout
     return Scaffold(
       body: SafeArea(
         child: Column(
