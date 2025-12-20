@@ -233,7 +233,7 @@ class _AdminProprietairesScreenState
                       }
 
                       return ListView.separated(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
                         itemCount: list.length,
                         separatorBuilder: (_, __) => const SizedBox(height: 10),
                         itemBuilder: (_, i) {
@@ -288,6 +288,11 @@ class _AdminProprietairesScreenState
         ]
       ),
     ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _openCreateDialog,
+        backgroundColor: Colors.indigo,
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
       bottomNavigationBar: const BottomNavbarWidget(activeTab: ''),
     );
   }

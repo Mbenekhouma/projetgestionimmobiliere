@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../repositories/auth_repository.dart';
+import '../../screens/home_screen.dart';
 
 class RegisterForm extends StatefulWidget {
   final TabController tabController;
@@ -15,7 +19,10 @@ class _RegisterFormState extends State<RegisterForm> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
+  final AuthRepository _authRepository = AuthRepository();
+
   bool _obscurePass = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -24,6 +31,61 @@ class _RegisterFormState extends State<RegisterForm> {
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _register() async {
+    setState(() => _isLoading = true);
+
+    try {
+      // 🔐 Création du compte Firebase Auth
+      final user = await _authRepository.register(
+        email: emailController.text.trim(),
+        password: passwordController.text.trim(),
+      );
+
+      if (user == null || !mounted) return;
+
+      // 🧾 Création du profil Firestore
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+        'uid': user.uid,
+        'prenom': prenomController.text.trim(),
+        'nom': nomController.text.trim(),
+        'email': emailController.text.trim(),
+        'role': 'client', // 🔥 ROLE PAR DÉFAUT
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      // ✅ Message succès EN HAUT
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            "Compte créé avec succès",
+            style: TextStyle(color: Colors.white),
+          ),
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.only(top: 20, left: 20, right: 20),
+          duration: const Duration(seconds: 3),
+        ),
+      );
+
+      // 🔁 Redirection
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
+      );
+    } on FirebaseAuthException catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message ?? "Erreur lors de l'inscription"),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.only(top: 20, left: 20, right: 20),
+        ),
+      );
+    } finally {
+      setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -77,6 +139,7 @@ class _RegisterFormState extends State<RegisterForm> {
 
           TextField(
             controller: emailController,
+            keyboardType: TextInputType.emailAddress,
             decoration: InputDecoration(
               labelText: "Adresse e-mail",
               prefixIcon: const Icon(Icons.email_outlined, color: mainColor),
@@ -123,11 +186,13 @@ class _RegisterFormState extends State<RegisterForm> {
                   borderRadius: BorderRadius.circular(30),
                 ),
               ),
-              onPressed: () {},
-              child: const Text(
-                "S'inscrire",
-                style: TextStyle(fontSize: 18, color: Colors.white),
-              ),
+              onPressed: _isLoading ? null : _register,
+              child: _isLoading
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : const Text(
+                      "S'inscrire",
+                      style: TextStyle(fontSize: 18, color: Colors.white),
+                    ),
             ),
           ),
 

@@ -1,61 +1,46 @@
-// lib/repositories/auth_repository.dart
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class AuthRepository {
-  final FirebaseAuth _auth;
-  final FirebaseFirestore _db;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  AuthRepository(this._auth, this._db);
-
-  Stream<User?> get authStateChanges => _auth.authStateChanges();
-
-  Future<UserCredential> signIn({
-    required String email,
-    required String password,
-  }) {
-    return _auth.signInWithEmailAndPassword(email: email, password: password);
+  // 🔐 LOGIN
+  Future<User?> login({required String email, required String password}) async {
+    final cred = await _auth.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+    return cred.user;
   }
 
-  Future<UserCredential> signUp({
+  // 📝 REGISTER → rôle CLIENT PAR DÉFAUT
+  Future<User?> register({
     required String email,
     required String password,
-    required String fullName,
   }) async {
     final cred = await _auth.createUserWithEmailAndPassword(
       email: email,
       password: password,
     );
 
-    // créer doc users/{uid} avec rôle par défaut
-    await _db.collection('users').doc(cred.user!.uid).set({
+    await _firestore.collection('users').doc(cred.user!.uid).set({
       'email': email,
-      'fullName': fullName,
-      'role': 'user',
+      'role': 'client',
       'createdAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    });
 
-    return cred;
+    return cred.user;
   }
 
-  Future<void> signOut() => _auth.signOut();
+  // 🔎 RÉCUPÉRER LE RÔLE
+  Future<String> getUserRole(String uid) async {
+    final doc = await _firestore.collection('users').doc(uid).get();
+    return doc.data()?['role'] ?? 'client';
+  }
 
-  Future<String?> getUserRole(String uid) async {
-    try {
-      final doc = await _db.collection('users').doc(uid).get();
-      return doc.data()?['role'] as String?;
-    } catch (e) {
-      print('Erreur lors de la récupération du rôle: $e');
-      return null;
-    }
+  // 🚪 LOGOUT
+  Future<void> logout() async {
+    await _auth.signOut();
   }
 }
-
-final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  return AuthRepository(FirebaseAuth.instance, FirebaseFirestore.instance);
-});
-
-final authStateChangesProvider = StreamProvider<User?>((ref) {
-  return ref.watch(authRepositoryProvider).authStateChanges;
-});

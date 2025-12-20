@@ -1,19 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:projetgestionimmobilier/repositories/auth_repository.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
-class LoginForm extends ConsumerStatefulWidget {
+import '../../repositories/auth_repository.dart';
+import '../../screens/home_screen.dart';
+import '../../screens/user_profile.dart';
+
+class LoginForm extends StatefulWidget {
   final TabController tabController;
 
   const LoginForm({super.key, required this.tabController});
 
   @override
-  ConsumerState<LoginForm> createState() => _LoginFormState();
+  State<LoginForm> createState() => _LoginFormState();
 }
 
-class _LoginFormState extends ConsumerState<LoginForm> {
+class _LoginFormState extends State<LoginForm> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+
+  final AuthRepository _authRepository = AuthRepository();
+
   bool _obscurePassword = true;
   bool _isLoading = false;
 
@@ -26,22 +32,57 @@ class _LoginFormState extends ConsumerState<LoginForm> {
 
   Future<void> _login() async {
     setState(() => _isLoading = true);
+
     try {
-      await ref.read(authRepositoryProvider).signIn(
+      // 🔐 LOGIN
+      final user = await _authRepository.login(
         email: emailController.text.trim(),
         password: passwordController.text.trim(),
       );
-      // La redirection est gérée par le router dans router.dart
-    } catch (e) {
-      if (mounted) {
+
+      if (user == null || !mounted) return;
+
+      // 🔥 RÉCUPÉRATION DU RÔLE
+      final role = await _authRepository.getUserRole(user.uid);
+
+      if (!mounted) return;
+
+      // 🔀 REDIRECTION SELON LE RÔLE
+      if (role == 'admin') {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur de connexion : $e')),
+          const SnackBar(
+            content: Text('✅ Admin connecté'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else if (role == 'client') {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const UserProfilePage()),
+        );
+      } else if (role == 'proprietaire') {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+        );
+      } else {
+        // ⚠️ rôle inconnu
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Rôle utilisateur inconnu'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
+    } on FirebaseAuthException catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message ?? "Erreur de connexion"),
+          backgroundColor: Colors.red,
+        ),
+      );
     } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+      setState(() => _isLoading = false);
     }
   }
 
@@ -68,6 +109,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
 
           TextField(
             controller: emailController,
+            keyboardType: TextInputType.emailAddress,
             decoration: InputDecoration(
               labelText: "Adresse e-mail",
               prefixIcon: const Icon(Icons.email_outlined, color: mainColor),
@@ -102,7 +144,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
               fillColor: mainColor.withOpacity(0.05),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 25),
 
           SizedBox(
             width: double.infinity,
@@ -116,14 +158,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
               ),
               onPressed: _isLoading ? null : _login,
               child: _isLoading
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      ),
-                    )
+                  ? const CircularProgressIndicator(color: Colors.white)
                   : const Text(
                       "Se connecter",
                       style: TextStyle(fontSize: 18, color: Colors.white),
