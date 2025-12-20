@@ -2,16 +2,38 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class SearchBarWidget extends StatefulWidget {
-  final FocusNode? focusNode; // Ajout du focusNode optionnel
+  final FocusNode? focusNode;
+  final TextEditingController? controller;
+  final Function(String)? onChanged;
 
-  const SearchBarWidget({super.key, this.focusNode});
+  const SearchBarWidget({
+    super.key,
+    this.focusNode,
+    this.controller,
+    this.onChanged,
+  });
 
   @override
   State<SearchBarWidget> createState() => _SearchBarWidgetState();
 }
 
 class _SearchBarWidgetState extends State<SearchBarWidget> {
-  final TextEditingController _controller = TextEditingController();
+  late final TextEditingController _internalController;
+
+  @override
+  void initState() {
+    super.initState();
+    // Si un controller est fourni, on l'utilise, sinon on crée un interne
+    _internalController = widget.controller ?? TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    if (widget.controller == null) {
+      _internalController.dispose(); // Ne dispose pas si c’est externe
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,12 +57,10 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
         children: [
           const Icon(Icons.location_on_outlined, color: Colors.indigo, size: 26),
           const SizedBox(width: 8),
-
-          // === Champ de texte ===
           Expanded(
             child: TextField(
-              controller: _controller,
-              focusNode: widget.focusNode, // On utilise le FocusNode ici
+              controller: _internalController,
+              focusNode: widget.focusNode,
               style: const TextStyle(fontSize: 16),
               decoration: const InputDecoration(
                 hintText: "Rechercher une catégorie (ex: studio, maison...)",
@@ -48,11 +68,10 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
                 isDense: true,
                 contentPadding: EdgeInsets.symmetric(vertical: 8),
               ),
+              onChanged: widget.onChanged,
               onSubmitted: (value) => _goToSearch(context, value),
             ),
           ),
-
-          // === Bouton recherche ===
           Container(
             height: size.height * 0.05,
             width: size.height * 0.05,
@@ -62,7 +81,7 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
             ),
             child: IconButton(
               icon: const Icon(Icons.search, color: Colors.white, size: 22),
-              onPressed: () => _goToSearch(context, _controller.text),
+              onPressed: () => _goToSearch(context, _internalController.text),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
             ),
@@ -72,12 +91,9 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
     );
   }
 
-  // --- Navigation vers la page de résultats avec GoRouter ---
   void _goToSearch(BuildContext context, String query) {
     final value = query.trim();
     if (value.isEmpty) return;
-
-    // Navigation via GoRouter avec query parameter "q"
     context.push('/search?q=$value');
   }
 }
