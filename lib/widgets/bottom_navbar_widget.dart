@@ -26,6 +26,8 @@ class BottomNavbarWidget extends ConsumerWidget {
       backgroundColor: Colors.white,
       elevation: 8,
       currentIndex: _getIndex(activeTab),
+      selectedItemColor: Colors.indigo,
+      unselectedItemColor: Colors.grey,
       onTap: (index) {
         final tab = _getTab(index);
 
@@ -50,8 +52,6 @@ class BottomNavbarWidget extends ConsumerWidget {
             break;
         }
       },
-      selectedItemColor: Colors.indigo,
-      unselectedItemColor: Colors.grey,
       items: [
         const BottomNavigationBarItem(
           icon: Icon(Icons.home_rounded),
@@ -82,7 +82,7 @@ class BottomNavbarWidget extends ConsumerWidget {
       case 'profil':
         return 3;
       default:
-        return 0; // Accueil
+        return 0;
     }
   }
 

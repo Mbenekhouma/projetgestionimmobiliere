@@ -1,79 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../models/property_model.dart';
+import '../providers/properties_mysql_stream_provider.dart';
 import '../widgets/header_widget.dart';
-import '../widgets/search_bar_widget.dart';
-import '../widgets/type_buttons_widget.dart';
 import '../widgets/bottom_navbar_widget.dart';
 
-class TotalListProduitScreen extends StatefulWidget {
-  final String type; // "vente" ou "location"
+class TotalListProduitScreen extends ConsumerStatefulWidget {
+  final String type;
 
   const TotalListProduitScreen({super.key, required this.type});
 
   @override
-  State<TotalListProduitScreen> createState() => _TotalListProduitScreenState();
+  ConsumerState<TotalListProduitScreen> createState() => _TotalListProduitScreenState();
 }
 
-class _TotalListProduitScreenState extends State<TotalListProduitScreen> {
+class _TotalListProduitScreenState extends ConsumerState<TotalListProduitScreen> {
   late String selectedType;
-  final FocusNode _searchFocusNode = FocusNode();
-
-  final List<Map<String, dynamic>> allProduits = [
-    {
-      'id': '1',
-      'image': 'assets/images/maison1.jpg',
-      'description': 'Belle maison moderne avec jardin',
-      'prix': '45 000 000 FCFA',
-      'type': 'vente',
-      'categorie': 'Maison',
-      'lieu': 'Dakar',
-    },
-    {
-      'id': '2',
-      'image': 'assets/images/studio10.jpg',
-      'description': 'Studio bien placé proche université',
-      'prix': '8 000 000 FCFA',
-      'type': 'vente',
-      'categorie': 'Studio',
-      'lieu': 'Saint-Louis',
-    },
-    {
-      'id': '3',
-      'image': 'assets/images/app1.jpg',
-      'description': 'Appartement spacieux au centre-ville',
-      'prix': '30 000 000 FCFA',
-      'type': 'vente',
-      'categorie': 'Appartement',
-      'lieu': 'Thiès',
-    },
-    {
-      'id': '4',
-      'image': 'assets/images/maison2.jpg',
-      'description': 'Maison à louer à Dakar',
-      'prix': '350 000 FCFA / mois',
-      'type': 'location',
-      'categorie': 'Maison',
-      'lieu': 'Dakar',
-    },
-    {
-      'id': '5',
-      'image': 'assets/images/app2.jpg',
-      'description': 'Appartement 3 chambres à Mermoz',
-      'prix': '250 000 FCFA / mois',
-      'type': 'location',
-      'categorie': 'Appartement',
-      'lieu': 'Mermoz',
-    },
-    {
-      'id': '6',
-      'image': 'assets/images/studio3.jpg',
-      'description': 'Studio moderne à Sicap',
-      'prix': '130 000 FCFA / mois',
-      'type': 'location',
-      'categorie': 'Studio',
-      'lieu': 'Sicap',
-    },
-  ];
 
   @override
   void initState() {
@@ -83,9 +26,7 @@ class _TotalListProduitScreenState extends State<TotalListProduitScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Filtrer les produits selon le type sélectionné
-    final produits =
-    allProduits.where((produit) => produit['type'] == selectedType).toList();
+    final asyncProperties = ref.watch(propertiesStreamProvider);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF3F4FF),
@@ -93,118 +34,234 @@ class _TotalListProduitScreenState extends State<TotalListProduitScreen> {
         child: Column(
           children: [
             const HeaderWidget(),
-            SearchBarWidget(focusNode: _searchFocusNode),
-            TypeButtonsWidget(
-              selectedType: selectedType,
-              onChange: (type) {
-                setState(() => selectedType = type);
-              },
-            ),
-            const SizedBox(height: 10),
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: produits.length,
-                itemBuilder: (context, index) {
-                  final produit = produits[index];
-                  return GestureDetector(
-                    onTap: () {
-                      context.push('/property/${produit['id']}');
-                    },
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 20),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 8,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ClipRRect(
-                            borderRadius:
-                            const BorderRadius.vertical(top: Radius.circular(20)),
-                            child: Image.asset(
-                              produit['image'],
-                              height: 200,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stack) =>
-                              const Icon(Icons.image_not_supported,
-                                  size: 100, color: Colors.grey),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  produit['description'],
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.black87,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  produit['prix'],
-                                  style: const TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.indigo,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Row(
-                                  mainAxisAlignment:
-                                  MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      produit['categorie'],
-                                      style: const TextStyle(
-                                          fontSize: 14, color: Colors.grey),
-                                    ),
-                                    Text(
-                                      produit['lieu'],
-                                      style: const TextStyle(
-                                          fontSize: 14, color: Colors.grey),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+
+            // Bannière
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Colors.indigo, Color(0xFF6C63FF)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withAlpha(50),
+                      borderRadius: BorderRadius.circular(12),
                     ),
+                    child: Icon(
+                      selectedType == 'vente' ? Icons.sell : Icons.home,
+                      color: Colors.white,
+                      size: 28,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Text(
+                    selectedType == 'vente' ? 'Biens en Vente' : 'Biens en Location',
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Toggle buttons
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => setState(() => selectedType = 'vente'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: selectedType == 'vente' ? Colors.indigo : Colors.grey[300],
+                        foregroundColor: selectedType == 'vente' ? Colors.white : Colors.black,
+                      ),
+                      child: const Text('Vente'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => setState(() => selectedType = 'location'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: selectedType == 'location' ? Colors.indigo : Colors.grey[300],
+                        foregroundColor: selectedType == 'location' ? Colors.white : Colors.black,
+                      ),
+                      child: const Text('Location'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Liste
+            Expanded(
+              child: asyncProperties.when(
+                data: (properties) {
+                  final filtered = properties.where((p) =>
+                    p.categorie?.toLowerCase() == selectedType.toLowerCase() ||
+                    p.type.toLowerCase() == selectedType.toLowerCase()
+                  ).toList();
+
+                  if (filtered.isEmpty) {
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.search_off, size: 64, color: Colors.grey[400]),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Aucun bien trouvé pour "$selectedType"',
+                            style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
+                  return ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: filtered.length,
+                    itemBuilder: (context, index) {
+                      final bien = filtered[index];
+                      return _buildPropertyCard(context, bien);
+                    },
                   );
                 },
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, stack) => Center(child: Text("Erreur: $err")),
               ),
             ),
           ],
         ),
       ),
-
-      // Appel du widget bottom_navbar_widget
-      bottomNavigationBar: BottomNavbarWidget(
-        activeTab: 'produits',
-        searchFocusNode: _searchFocusNode,
-      ),
+      bottomNavigationBar: const BottomNavbarWidget(activeTab: 'produits'),
     );
   }
 
-  @override
-  void dispose() {
-    _searchFocusNode.dispose();
-    super.dispose();
+  Widget _buildPropertyCard(BuildContext context, PropertyModel bien) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(20),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          )
+        ],
+      ),
+      child: Column(
+        children: [
+          Stack(
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                child: Image.network(
+                  bien.imageUrl ?? 'https://via.placeholder.com/400x200',
+                  width: double.infinity,
+                  height: 180,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    height: 180,
+                    color: Colors.grey[200],
+                    child: const Icon(Icons.home, size: 60, color: Colors.grey),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 12,
+                right: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: selectedType == 'vente' ? Colors.green : Colors.blue,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    selectedType.toUpperCase(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  bien.titre,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(Icons.location_on, size: 16, color: Colors.indigo),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        bien.adresse,
+                        style: TextStyle(fontSize: 14, color: Colors.grey[700]),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Icon(Icons.square_foot, size: 18, color: Color(0xFF6C63FF)),
+                    const SizedBox(width: 6),
+                    Text('${bien.surface} m²', style: const TextStyle(fontSize: 14)),
+                    const SizedBox(width: 16),
+                    const Icon(Icons.category, size: 18, color: Color(0xFF6C63FF)),
+                    const SizedBox(width: 6),
+                    Text(bien.type, style: const TextStyle(fontSize: 14)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '${bien.prix.toStringAsFixed(0)} FCFA',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF4CAF50)),
+                    ),
+                    ElevatedButton(
+                      onPressed: () => context.push('/property/${bien.id}'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.indigo,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: const Text('Détails'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

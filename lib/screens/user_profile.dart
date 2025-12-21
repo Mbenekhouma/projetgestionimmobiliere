@@ -9,7 +9,6 @@ import 'home_screen.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../providers/auth_provider.dart';
 
 class UserProfilePage extends ConsumerStatefulWidget {
   const UserProfilePage({Key? key}) : super(key: key);
@@ -40,24 +39,24 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
       imageUrl: 'https://via.placeholder.com/150',
     ),
     PropertyModel(
-        id: '2',
-        proprietaireId: 'user1',
-        titre: 'Maison familiale',
-        adresse: 'Dakar, Mermoz',
-        prix: 250000,
-        type: 'Maison',
-        surface: 120,
-        imageUrl: 'assets/images/studio10.jpg',
+      id: '2',
+      proprietaireId: 'user1',
+      titre: 'Maison familiale',
+      adresse: 'Dakar, Mermoz',
+      prix: 250000,
+      type: 'Maison',
+      surface: 120,
+      imageUrl: 'assets/images/studio10.jpg',
     ),
     PropertyModel(
-        id: '3',
-        proprietaireId: 'user1',
-        titre: 'Studio cosy',
-        adresse: 'Dakar, Almadies',
-        prix: 90000,
-        type: 'Studio',
-        surface: 35,
-        imageUrl: 'assets/images/studio10.jpg' ,
+      id: '3',
+      proprietaireId: 'user1',
+      titre: 'Studio cosy',
+      adresse: 'Dakar, Almadies',
+      prix: 90000,
+      type: 'Studio',
+      surface: 35,
+      imageUrl: 'assets/images/studio10.jpg' ,
     ),
   ];
 
@@ -130,11 +129,6 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
-    final roleAsync = ref.watch(userRoleStreamProvider);
-    final userRole = roleAsync.asData?.value ?? UserRole.unknown;
-    final isProprietaire = userRole == UserRole.proprietaire;
-
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -145,33 +139,22 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
               child: Column(
                 children: [
                   UserProfileHeader(
-                    userName: user?.displayName ?? 'Utilisateur',
-                    userEmail: user?.email ?? '',
-                    propertiesCount: isProprietaire ? _properties.length : 0,
+                    userName: 'Jean Dupont',
+                    userEmail: 'jean@hotmail.com',
+                    propertiesCount: _properties.length,
                   ),
-                  if (isProprietaire) ...[
-                    SearchAndAddBar(
-                      searchController: _searchController,
-                      onSearchChanged: _filterProperties,
-                      onAddPressed: _addProperty,
+                  SearchAndAddBar(
+                    searchController: _searchController,
+                    onSearchChanged: _filterProperties,
+                    onAddPressed: _addProperty,
+                  ),
+                  Expanded(
+                    child: PropertyListView(
+                      properties: _filteredProperties,
+                      onEdit: _editProperty,
+                      onDelete: _deleteProperty,
                     ),
-                    Expanded(
-                      child: PropertyListView(
-                        properties: _filteredProperties,
-                        onEdit: _editProperty,
-                        onDelete: _deleteProperty,
-                      ),
-                    ),
-                  ] else
-                    const Expanded(
-                      child: Center(
-                        child: Text(
-                          "Vous n'avez pas de propriétés à gérer.\nContactez un administrateur pour devenir propriétaire.",
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.grey),
-                        ),
-                      ),
-                    ),
+                  ),
                 ],
               ),
             ),
@@ -193,4 +176,3 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
     super.dispose();
   }
 }
-

@@ -4,9 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:projetgestionimmobilier/screens/login_register_page.dart';
 
 import '../providers/auth_provider.dart';
-
 import '../screens/home_screen.dart';
-import '../screens/login_screen.dart';
 import '../screens/admin_screen.dart';
 import '../screens/user_profile.dart';
 import '../screens/bien_screen.dart';
@@ -16,8 +14,10 @@ import '../screens/produit_search_screen.dart';
 import '../screens/property_detail_screen.dart';
 import '../screens/client_profile_page.dart';
 
+// ============================================================================
+// PROVIDER : Configuration des routes GoRouter
+// ============================================================================
 final routerProvider = Provider<GoRouter>((ref) {
-  // ✅ on WATCH ici (important)
   final authAsync = ref.watch(authStateChangesProvider);
   final roleAsync = ref.watch(userRoleStreamProvider);
 
@@ -31,33 +31,45 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/home',
     refreshListenable: refresh,
+    debugLogDiagnostics: true,
 
     routes: [
+      // === Login ===
       GoRoute(
         path: '/login',
         name: 'login',
         builder: (_, __) => const LoginRegisterPage(),
       ),
+
+      // === Home ===
       GoRoute(
         path: '/home',
         name: 'home',
         builder: (_, __) => const HomeScreen(),
       ),
+
+      // === Admin ===
       GoRoute(
         path: '/admin',
         name: 'admin',
         builder: (_, __) => const AdminProprietairesScreen(),
       ),
+
+      // === Profil Propriétaire ===
       GoRoute(
         path: '/profilProprio',
         name: 'profilProprio',
-        builder: (_, __) => UserProfilePage(),
+        builder: (_, __) => const UserProfilePage(),
       ),
+
+      // === Profil Client ===
       GoRoute(
         path: '/clientProfile',
         name: 'clientProfile',
         builder: (_, __) => const ClientProfilePage(),
       ),
+
+      // === Recherche ===
       GoRoute(
         path: '/search',
         name: 'search',
@@ -66,6 +78,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           return ProduitSearchScreen(searchText: query);
         },
       ),
+
+      // === Détail d'un bien ===
       GoRoute(
         path: '/bien',
         name: 'bien',
@@ -79,6 +93,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           return BienScreen(bien: extra);
         },
       ),
+
+      // === Liste produits par type (vente/location) ===
       GoRoute(
         path: '/produits/:type',
         name: 'produits',
@@ -87,6 +103,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           return TotalListProduitScreen(type: type);
         },
       ),
+
+      // === Catégorie (maison/appartement/studio) ===
       GoRoute(
         path: '/category/:category',
         name: 'category',
@@ -100,6 +118,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           return CategoryScreen(category: category);
         },
       ),
+
+      // === Détail propriété ===
       GoRoute(
         path: '/property/:id',
         name: 'property_detail',
@@ -110,13 +130,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
 
+    // ========================================================================
+    // REDIRECTIONS
+    // ========================================================================
     redirect: (context, state) {
       final loc = state.matchedLocation;
 
-      // 1) Attendre que les données initiales soient là (évite les sauts)
-      if (authAsync.isLoading || (isLoggedIn && roleAsync.isLoading)) return null;
+      // Attendre que les données initiales soient là
+      if (authAsync.isLoading || (isLoggedIn && roleAsync.isLoading)) {
+        return null;
+      }
 
-      // 🔒 PROTÉGER /admin
+      // 🔒 PROTÉGER /admin (admin uniquement)
       if (loc == '/admin') {
         if (!isLoggedIn) return '/login';
         if (role != UserRole.admin) return '/home';
@@ -141,9 +166,54 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       return null;
     },
+
+    // ========================================================================
+    // ERREUR 404
+    // ========================================================================
+    errorBuilder: (context, state) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Page introuvable'),
+          backgroundColor: Colors.red,
+          foregroundColor: Colors.white,
+        ),
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.error_outline, size: 80, color: Colors.red[300]),
+              const SizedBox(height: 24),
+              const Text(
+                '404',
+                style: TextStyle(
+                  fontSize: 48,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.red,
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Page introuvable',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 32),
+              ElevatedButton.icon(
+                onPressed: () => context.goNamed('home'),
+                icon: const Icon(Icons.home),
+                label: const Text('Retour à l\'accueil'),
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.indigo),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
   );
 });
 
+// ============================================================================
+// REFRESH NOTIFIER
+// ============================================================================
 class GoRouterRefreshNotifier extends ChangeNotifier {
   GoRouterRefreshNotifier(Ref ref) {
     _sub1 = ref.listen(authStateChangesProvider, (_, __) => notifyListeners());
