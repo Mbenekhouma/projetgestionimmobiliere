@@ -43,6 +43,9 @@ class PropertyService {
     double? superficie, // optionnelle
     required File imageFile,
   }) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) throw Exception("Utilisateur non connecté");
+
     final result = await _repo.addProperty(
       imageFile: imageFile,
       titre: titre,
@@ -52,6 +55,7 @@ class PropertyService {
       adresse: adresse,
       prix: prix,
       superficie: superficie,
+      proprietaireUid: user.uid,
     );
 
     if (result != null) {
@@ -147,9 +151,15 @@ class PropertyService {
     if (user == null) throw Exception("Utilisateur non connecté");
     
     final Map<String, dynamic> body = property.toJson();
+    
+    // Explicitly set fields required by the PHP script
     body['firebase_uid'] = user.uid;
-    body['proprietaire_id'] = user.uid; // Send as both to be safe
-      
+    body['proprietaire_id'] = user.uid; 
+    body['superficie'] = property.surface; 
+
+    // Debugging payload
+    debugPrint("Sending JSON Payload: ${jsonEncode(body)}");
+
     final response = await http.post(
       Uri.parse("$baseUrl/create.php"),
       headers: {
@@ -162,9 +172,17 @@ class PropertyService {
     debugPrint("ADD BODY: ${response.body}");
 
     if (response.statusCode == 200) {
-      return jsonDecode(response.body);
+      try {
+        return jsonDecode(response.body);
+      } catch (e) {
+         // Fallback just in case, but usually we prefer strict JSON parsing now
+        debugPrint("CRITICAL: Server returned non-JSON response: ${response.body}");
+        final preview = response.body.length > 200 ? response.body.substring(0, 200) + "..." : response.body; 
+        throw Exception("Erreur serveur (non-JSON): $preview");
+      }
     } else {
-      throw Exception("Erreur lors de l'ajout");
+      debugPrint("Server Error: ${response.statusCode} - ${response.body}");
+      throw Exception("Erreur HTTP ${response.statusCode}: ${response.body}");
     }
   }
 

@@ -120,8 +120,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start, // Align "Nos Produits" to left
                 children: [
-                  const Text(
+                   const Text(
                     "Nos Produits",
                     style: TextStyle(
                       fontSize: 24,
@@ -143,60 +144,114 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               child: Center(child: Text('Aucun bien trouvé'))
                           );
                         }
+
+                        // Use PageController for the slider
+                        final PageController _pageController = PageController();
+
                         return SizedBox(
-                          height: 300,
-                          child: ListView.builder(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: properties.length,
-                            itemBuilder: (context, index) {
-                              final bien = properties[index];
-                              return Container(
-                                width: 250,
-                                margin: const EdgeInsets.symmetric(horizontal: 8),
-                                child: Card(
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      ClipRRect(
-                                        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                                        child: Image.network(
-                                          bien.imageUrlFormatee,
-                                          height: 150,
-                                          width: double.infinity,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) => Container(
-                                            height: 150,
-                                            color: Colors.grey[200],
-                                            child: const Icon(Icons.image, size: 40),
-                                          ),
-                                        ),
+                          height: 400, // Increased height to prevent overflow
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              PageView.builder(
+                                controller: _pageController,
+                                itemCount: properties.length,
+                                itemBuilder: (context, index) {
+                                  final bien = properties[index];
+                                  return Container(
+                                    width: double.infinity,
+                                    margin: const EdgeInsets.symmetric(horizontal: 16), // Padding for arrows
+                                    child: Card(
+                                      elevation: 4,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
                                       ),
-                                      Padding(
-                                        padding: const EdgeInsets.all(8.0),
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(bien.titre, style: const TextStyle(fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
-                                            const SizedBox(height: 4),
-                                            Text(bien.adresseFormatee, style: const TextStyle(color: Colors.grey), maxLines: 1, overflow: TextOverflow.ellipsis),
-                                            const SizedBox(height: 4),
-                                            Text(bien.prixFormate, style: const TextStyle(color: Colors.indigo)),
-                                            const SizedBox(height: 8),
-                                            ElevatedButton(
-                                              onPressed: () => context.pushNamed('bien', extra: bien),
-                                              child: const Text('Détails'),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        children: [
+                                          Expanded(
+                                            flex: 3,
+                                            child: ClipRRect(
+                                              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                                              child: Image.network(
+                                                bien.imageUrlFormatee,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (_, __, ___) => Container(
+                                                  color: Colors.grey[200],
+                                                  child: const Icon(Icons.image, size: 50, color: Colors.grey),
+                                                ),
+                                              ),
                                             ),
-                                          ],
-                                        ),
+                                          ),
+                                          Expanded(
+                                            flex: 2,
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(12.0),
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(bien.titre, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                                  const SizedBox(height: 4),
+                                                  Text(bien.adresseFormatee, style: const TextStyle(color: Colors.grey, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                                  const SizedBox(height: 8),
+                                                  Text(bien.prixFormate, style: const TextStyle(color: Colors.indigo, fontWeight: FontWeight.bold, fontSize: 16)),
+                                                  const Spacer(),
+                                                  SizedBox(
+                                                    width: double.infinity,
+                                                    child: ElevatedButton(
+                                                      onPressed: () => context.pushNamed('bien', extra: bien),
+                                                      style: ElevatedButton.styleFrom(
+                                                        backgroundColor: Colors.indigo,
+                                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                                      ),
+                                                      child: const Text('Détails', style: TextStyle(color: Colors.white)),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ],
+                                    ),
+                                  );
+                                },
+                              ),
+                              
+                              // Left Arrow
+                              Positioned(
+                                left: 0,
+                                child: CircleAvatar(
+                                  backgroundColor: Colors.white.withOpacity(0.8),
+                                  child: IconButton(
+                                    icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: Colors.indigo),
+                                    onPressed: () {
+                                      _pageController.previousPage(
+                                        duration: const Duration(milliseconds: 300),
+                                        curve: Curves.easeInOut,
+                                      );
+                                    },
                                   ),
                                 ),
-                              );
-                            },
+                              ),
+
+                              // Right Arrow
+                              Positioned(
+                                right: 0,
+                                child: CircleAvatar(
+                                  backgroundColor: Colors.white.withOpacity(0.8),
+                                  child: IconButton(
+                                    icon: const Icon(Icons.arrow_forward_ios, size: 20, color: Colors.indigo),
+                                    onPressed: () {
+                                      _pageController.nextPage(
+                                        duration: const Duration(milliseconds: 300),
+                                        curve: Curves.easeInOut,
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         );
                       },
@@ -208,21 +263,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   const SizedBox(height: 16),
 
                   // 🔹 Bouton "Voir plus"
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      context.push('/produits/$selectedType');
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.indigo,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                  Center(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        context.push('/produits/$selectedType');
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.indigo,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                       ),
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                    ),
-                    icon: const Icon(Icons.arrow_forward, color: Colors.white),
-                    label: const Text(
-                      "Voir plus",
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                      icon: const Icon(Icons.arrow_forward, color: Colors.white),
+                      label: const Text(
+                        "Voir plus",
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                      ),
                     ),
                   ),
                 ],

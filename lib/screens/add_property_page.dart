@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../models/property_model.dart';
 
 class AddPropertyPage extends StatefulWidget {
@@ -97,11 +98,19 @@ class _AddPropertyPageState extends State<AddPropertyPage> {
                     return;
                   }
 
+                  final user = FirebaseAuth.instance.currentUser;
+                  if (user == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text("Vous devez être connecté")),
+                    );
+                    return;
+                  }
+
                   Navigator.pop(
                     context,
                     PropertyModel(
-                      id: "0", // généré par la DB
-                      proprietaireId: "", // géré par le service
+                      id: "0", 
+                      proprietaireId: user.uid,
                       titre: titleController.text,
                       adresse: adresseController.text,
                       categorie: categorieController.text,

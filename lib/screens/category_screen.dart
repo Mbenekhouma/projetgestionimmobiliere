@@ -2,14 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../models/property_model.dart';
-import '../services/property_repository_mysql.dart';
 import '../widgets/bottom_navbar_widget.dart';
 import '../widgets/header_widget.dart';
-
-final propertiesByTypeProvider = FutureProvider.family<List<PropertyModel>, String>((ref, type) async {
-  final repo = ref.watch(propertyRepositoryProvider);
-  return repo.fetchPropertiesByType(type);
-});
+import '../providers/properties_mysql_stream_provider.dart';
 
 class CategoryScreen extends ConsumerWidget {
   final String category;
@@ -21,7 +16,10 @@ class CategoryScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncProperties = ref.watch(propertiesByTypeProvider(category));
+    // Utilisation du provider unifié avec filtre par type (maison, appartement, studio)
+    final asyncProperties = ref.watch(propertiesStreamProviderWithFilters(
+      PropertyFilters(type: category),
+    ));
 
     return Scaffold(
       backgroundColor: const Color(0xFFF3F4FF),

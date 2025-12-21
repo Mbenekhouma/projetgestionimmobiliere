@@ -26,7 +26,10 @@ class _TotalListProduitScreenState extends ConsumerState<TotalListProduitScreen>
 
   @override
   Widget build(BuildContext context) {
-    final asyncProperties = ref.watch(propertiesStreamProvider);
+    // Utilisation du provider unifié avec filtre par catégorie (vente ou location)
+    final asyncProperties = ref.watch(propertiesStreamProviderWithFilters(
+      PropertyFilters(categorie: selectedType),
+    ));
 
     return Scaffold(
       backgroundColor: const Color(0xFFF3F4FF),
@@ -106,12 +109,7 @@ class _TotalListProduitScreenState extends ConsumerState<TotalListProduitScreen>
             Expanded(
               child: asyncProperties.when(
                 data: (properties) {
-                  final filtered = properties.where((p) =>
-                    p.categorie?.toLowerCase() == selectedType.toLowerCase() ||
-                    p.type.toLowerCase() == selectedType.toLowerCase()
-                  ).toList();
-
-                  if (filtered.isEmpty) {
+                  if (properties.isEmpty) {
                     return Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -129,9 +127,9 @@ class _TotalListProduitScreenState extends ConsumerState<TotalListProduitScreen>
 
                   return ListView.builder(
                     padding: const EdgeInsets.all(16),
-                    itemCount: filtered.length,
+                    itemCount: properties.length,
                     itemBuilder: (context, index) {
-                      final bien = filtered[index];
+                      final bien = properties[index];
                       return _buildPropertyCard(context, bien);
                     },
                   );

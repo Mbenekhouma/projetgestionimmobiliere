@@ -45,7 +45,7 @@ class CategoryWidget extends StatelessWidget {
               crossAxisCount: 3,
               crossAxisSpacing: 16,
               mainAxisSpacing: 16,
-              childAspectRatio: 0.9,
+              childAspectRatio: 0.8, // Taller cards to prevent overflow
             ),
             itemBuilder: (context, index) {
               final cat = categories[index];
@@ -57,7 +57,7 @@ class CategoryWidget extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 250),
                   curve: Curves.easeInOut,
-                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  padding: const EdgeInsets.symmetric(vertical: 12), // Reduced padding
                   decoration: BoxDecoration(
                     color: isSelected ? Colors.indigo.shade50 : Colors.white,
                     borderRadius: BorderRadius.circular(18),

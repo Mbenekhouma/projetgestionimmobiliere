@@ -18,12 +18,12 @@ class UserProfileHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      color: Colors.blue.shade50,
+      color: const Color(0xFFF3F4FF), // Match Home Screen background
       child: Row(
         children: [
           CircleAvatar(
             radius: 40,
-            backgroundColor: Colors.blue,
+            backgroundColor: Colors.indigo,
             backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl!) : null,
             child: avatarUrl == null
                 ? const Icon(Icons.person, size: 40, color: Colors.white)
@@ -39,6 +39,7 @@ class UserProfileHeader extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
+                    color: Colors.black87,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -52,9 +53,9 @@ class UserProfileHeader extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   '$propertiesCount biens immobiliers',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 14,
-                    color: Colors.blue[700],
+                    color: Colors.indigo, // Harmonized
                     fontWeight: FontWeight.w500,
                   ),
                 ),

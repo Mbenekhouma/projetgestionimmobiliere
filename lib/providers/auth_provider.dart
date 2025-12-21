@@ -49,3 +49,23 @@ final userRoleStreamProvider = StreamProvider<UserRole>((ref) {
     },
   );
 });
+
+/// 👤 STREAM DONNÉES UTILISATEUR (Firestore)
+/// Récupère le document users/{uid} en temps réel (pour fullName, etc.)
+final userDataStreamProvider = StreamProvider<Map<String, dynamic>?>((ref) {
+  final authAsync = ref.watch(authStateChangesProvider);
+
+  return authAsync.when(
+    data: (user) {
+      if (user == null) return Stream.value(null);
+
+      return FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .snapshots()
+          .map((snapshot) => snapshot.data());
+    },
+    loading: () => Stream.value(null),
+    error: (_, __) => Stream.value(null),
+  );
+});

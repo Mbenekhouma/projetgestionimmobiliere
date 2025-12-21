@@ -4,6 +4,7 @@ import '../models/property_model.dart';
 import '../services/property_service.dart';
 import '../widgets/bottom_navbar_widget.dart';
 import '../widgets/user_profile_header.dart';
+import '../widgets/header_widget.dart'; // Added import
 import '../widgets/property_list_view.dart';
 import 'add_property_page.dart';
 import 'edit_property_page.dart';
@@ -128,47 +129,77 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
     final authState = ref.watch(authStateChangesProvider);
     final user = authState.value;
 
+    // Récupérer les données Firestore (nom complet, etc)
+    final userDataAsync = ref.watch(userDataStreamProvider);
+    final userData = userDataAsync.value;
+
+    // Logique d'affichage du nom :
+    // 1. Nom dans Firestore (si dispo)
+    // 2. Nom dans FirebaseAuth
+    // 3. Fallback "Utilisateur"
+    String displayName = 'Utilisateur';
+
+    if (userData != null &&
+        userData['prenom'] != null &&
+        userData['nom'] != null &&
+        userData['prenom'].toString().isNotEmpty &&
+        userData['nom'].toString().isNotEmpty) {
+      displayName = '${userData['prenom']} ${userData['nom']}';
+    }
+    else if (user?.displayName != null && user!.displayName!.isNotEmpty) {
+      displayName = user!.displayName!;
+    }
+
+
+
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Mon Profil')),
+      backgroundColor: const Color(0xFFF3F4FF), // Harmonized background
+      // appBar: Removed to use HeaderWidget
+      body: SafeArea(
+        child: Column(
+          children: [
+            const HeaderWidget(), // Consistent Header
+            
+            UserProfileHeader(
+              userName: displayName,
+              userEmail: user?.email ?? 'Email inconnu',
+              propertiesCount: _properties.length,
+            ),
 
-      body: Column(
-        children: [
-          UserProfileHeader(
-            userName: user?.displayName ?? 'Utilisateur',
-            userEmail: user?.email ?? 'Email inconnu',
-            propertiesCount: _properties.length,
-          ),
-
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: TextField(
-              controller: _searchController,
-              onChanged: _filterProperties,
-              decoration: InputDecoration(
-                hintText: 'Rechercher un bien...',
-                prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: TextField(
+                controller: _searchController,
+                onChanged: _filterProperties,
+                decoration: InputDecoration(
+                  hintText: 'Rechercher un bien...',
+                  prefixIcon: const Icon(Icons.search, color: Colors.indigo), // Harmonized icon
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  filled: true,
+                  fillColor: Colors.white,
                 ),
               ),
             ),
-          ),
 
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : PropertyListView(
-              properties: _filteredProperties,
-              onEdit: _editProperty,
-              onDelete: _deleteProperty,
+            Expanded(
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : PropertyListView(
+                properties: _filteredProperties,
+                onEdit: _editProperty,
+                onDelete: _deleteProperty,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
 
       floatingActionButton: FloatingActionButton(
-        backgroundColor: Colors.blue,
-        child: const Icon(Icons.add),
+        backgroundColor: Colors.indigo, // Harmonized color
+        child: const Icon(Icons.add, color: Colors.white,),
         onPressed: _openAddPropertyPopup,
       ),
 

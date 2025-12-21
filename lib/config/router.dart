@@ -13,6 +13,7 @@ import '../screens/total_list_produit_screen.dart';
 import '../screens/produit_search_screen.dart';
 import '../screens/property_detail_screen.dart';
 import '../screens/client_profile_page.dart';
+import '../models/property_model.dart';
 
 // ============================================================================
 // PROVIDER : Configuration des routes GoRouter
@@ -85,9 +86,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: 'bien',
         builder: (context, state) {
           final extra = state.extra;
-          if (extra == null || extra is! Map<String, dynamic>) {
+          // Accept Map OR PropertyModel
+          if (extra == null || (extra is! Map<String, dynamic> && extra is! PropertyModel)) {
             return const Scaffold(
-              body: Center(child: Text("Aucun bien fourni")),
+              body: Center(child: Text("Aucun bien fourni ou format incorrect")),
             );
           }
           return BienScreen(bien: extra);
