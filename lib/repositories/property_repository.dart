@@ -113,6 +113,7 @@ class PropertyRepository {
     required String type,
     required double prix,
     required String adresse,
+    required String firebaseUid,
     double? superficie,
     String statut = 'disponible',
   }) async {
@@ -128,6 +129,7 @@ class PropertyRepository {
         await http.MultipartFile.fromPath('image', imageFile.path),
       );
 
+      request.fields['firebase_uid'] = firebaseUid;
       request.fields['titre'] = titre.trim();
       request.fields['description'] = description.trim();
       request.fields['categorie'] = categorie;

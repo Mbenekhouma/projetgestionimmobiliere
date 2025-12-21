@@ -16,7 +16,7 @@ class PropertyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
       elevation: 2,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -26,102 +26,107 @@ class PropertyCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Image
+            // ================= IMAGE =================
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: Image.network(
-                property.imageUrl ?? "https://via.placeholder.com/120x120.png?text=Photo",
+              child: property.imageUrl != null &&
+                  property.imageUrl!.startsWith('http')
+                  ? Image.network(
+                property.imageUrl!,
                 width: 80,
                 height: 80,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  width: 80,
-                  height: 80,
-                  color: Colors.grey[200],
-                  child: const Icon(Icons.home, size: 40, color: Colors.grey),
-                ),
+              )
+                  : Image.asset(
+                'assets/images/studio1.jpg',
+                width: 80,
+                height: 80,
+                fit: BoxFit.cover,
               ),
             ),
+
             const SizedBox(width: 12),
 
-            // Info
+            // ================= TEXTE =================
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Type + Prix
+                  /// TYPE + PRIX
                   Text(
-                    "${property.type} - ${property.prix.toStringAsFixed(0)} FCFA",
+                    "${property.type} • ${property.prix.toStringAsFixed(0)} FCFA",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
-                      color: Color(0xFF6C63FF),
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
+
                   const SizedBox(height: 4),
 
-                  // Titre
+                  /// TITRE
                   Text(
                     property.titre,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.black87,
-                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 15),
                   ),
-                  const SizedBox(height: 2),
 
-                  // Adresse
-                  Row(
-                    children: [
-                      Icon(Icons.location_on, size: 14, color: Colors.grey[600]),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          property.adresse,
-                          style: TextStyle(fontSize: 13, color: Colors.grey[600]),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        )),
-                    ],
+                  /// ADRESSE
+                  Text(
+                    property.adresse,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.grey[600],
+                    ),
                   ),
-                  const SizedBox(height: 4),
 
-                  // Surface + Boutons
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.square_foot, size: 14, color: Colors.grey[700]),
-                          const SizedBox(width: 4),
-                          Text(
-                            "${property.surface} m²",
-                            style: TextStyle(fontSize: 13, color: Colors.grey[700]),
-                          ),
-                        ],
+                  /// CATÉGORIE + STATUT
+                  Text(
+                    "${property.categorie} • ${property.statut}",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey[500],
+                    ),
+                  ),
+
+                  /// DESCRIPTION (optionnelle)
+                  if (property.description != null &&
+                      property.description!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        property.description!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey[700],
+                        ),
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.edit, color: Colors.blue, size: 20),
-                            onPressed: onEdit,
-                            constraints: const BoxConstraints(),
-                            padding: const EdgeInsets.all(8),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.red, size: 20),
-                            onPressed: onDelete,
-                            constraints: const BoxConstraints(),
-                            padding: const EdgeInsets.all(8),
-                          ),
-                        ],
+                    ),
+
+                  const SizedBox(height: 8),
+
+                  // ================= ACTIONS =================
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.edit, color: Colors.blue),
+                        onPressed: onEdit,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.red),
+                        onPressed: onDelete,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
                       ),
                     ],
                   ),

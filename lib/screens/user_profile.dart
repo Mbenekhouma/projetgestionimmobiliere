@@ -1,14 +1,15 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../models/property_model.dart';
+import '../services/property_service.dart';
 import '../widgets/bottom_navbar_widget.dart';
-import '../widgets/header_widget.dart';
 import '../widgets/user_profile_header.dart';
-import '../widgets/search_and_add_bar.dart';
 import '../widgets/property_list_view.dart';
-import 'home_screen.dart';
+import 'add_property_page.dart';
+import 'edit_property_page.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import '../providers/auth_provider.dart';
 
 class UserProfilePage extends ConsumerStatefulWidget {
   const UserProfilePage({Key? key}) : super(key: key);
@@ -17,162 +18,171 @@ class UserProfilePage extends ConsumerStatefulWidget {
   ConsumerState<UserProfilePage> createState() => _UserProfilePageState();
 }
 
-
 class _UserProfilePageState extends ConsumerState<UserProfilePage> {
   final FocusNode _searchFocusNode = FocusNode();
   final TextEditingController _searchController = TextEditingController();
 
-
-  String activeTab = 'accueil';
-  String selectedType = 'vente';
-  String selectedCategory = '';
-
-  List<PropertyModel> _properties = [
-    PropertyModel(
-      id: '1',
-      proprietaireId: 'user1',
-      titre: 'Appartement moderne',
-      adresse: 'Dakar, Plateau',
-      prix: 150000,
-      type: 'Appartement',
-      surface: 70,
-      imageUrl: 'https://via.placeholder.com/150',
-    ),
-    PropertyModel(
-      id: '2',
-      proprietaireId: 'user1',
-      titre: 'Maison familiale',
-      adresse: 'Dakar, Mermoz',
-      prix: 250000,
-      type: 'Maison',
-      surface: 120,
-      imageUrl: 'assets/images/studio10.jpg',
-    ),
-    PropertyModel(
-      id: '3',
-      proprietaireId: 'user1',
-      titre: 'Studio cosy',
-      adresse: 'Dakar, Almadies',
-      prix: 90000,
-      type: 'Studio',
-      surface: 35,
-      imageUrl: 'assets/images/studio10.jpg' ,
-    ),
-  ];
-
+  List<PropertyModel> _properties = [];
   List<PropertyModel> _filteredProperties = [];
+
+  bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
-    _filteredProperties = _properties;
+    _fetchProperties();
   }
 
+  // ================= FETCH =================
+  Future<void> _fetchProperties() async {
+    setState(() => _isLoading = true);
+
+    try {
+      // Récupère les propriétés de l'utilisateur connecté via le service mis à jour
+      final user = FirebaseAuth.instance.currentUser;
+      final properties = await PropertyService.getPropertiesByUser(user);
+
+
+        setState(() {
+          _properties = properties;
+          _filteredProperties = properties;
+        });
+
+    } catch (e) {
+      debugPrint("Erreur chargement propriétés : $e");
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+
+  // ================= FILTER =================
   void _filterProperties(String query) {
     setState(() {
       if (query.isEmpty) {
         _filteredProperties = _properties;
       } else {
-        _filteredProperties = _properties
-            .where((p) =>
-        p.titre.toLowerCase().contains(query.toLowerCase()) ||
-            p.adresse.toLowerCase().contains(query.toLowerCase()) ||
-            p.type.toLowerCase().contains(query.toLowerCase()))
-            .toList();
+        _filteredProperties = _properties.where((p) {
+          return p.titre.toLowerCase().contains(query.toLowerCase()) ||
+              p.type.toLowerCase().contains(query.toLowerCase()) ||
+              p.categorie!.toLowerCase().contains(query.toLowerCase()) ||
+              p.adresse.toLowerCase().contains(query.toLowerCase());
+        }).toList();
       }
     });
   }
 
-  void _addProperty() {
-    setState(() {
-      final newProperty = PropertyModel(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        proprietaireId: 'user1',
-        titre: "Nouvelle propriété",
-        adresse: "Adresse inconnue",
-        prix: 100000,
-        type: "Appartement",
-        surface: 50,
-        imageUrl: null,
-      );
-      _properties.add(newProperty);
-      _filteredProperties = _properties;
-    });
-  }
+  // ================= ADD =================
+  Future<void> _openAddPropertyPopup() async {
+    final PropertyModel? newProperty =
+    await showModalBottomSheet<PropertyModel>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const AddPropertyPage(),
+    );
 
-  void _editProperty(PropertyModel property) {
-    // Exemple simple
-    setState(() {
-      final index = _properties.indexWhere((p) => p.id == property.id);
-      if (index != -1) {
-        _properties[index] = PropertyModel(
-          id: property.id,
-          proprietaireId: property.proprietaireId,
-          titre: "${property.titre} (modifié)",
-          adresse: property.adresse,
-          prix: property.prix,
-          type: property.type,
-          surface: property.surface,
-          imageUrl: property.imageUrl,
-        );
+    if (newProperty != null) {
+      try {
+        await PropertyService.addProperty(newProperty);
+        await _fetchProperties();
+      } catch (e) {
+        debugPrint("Erreur ajout propriété : $e");
       }
-      _filteredProperties = _properties;
-    });
+    }
   }
 
-  void _deleteProperty(PropertyModel property) {
-    setState(() {
-      _properties.removeWhere((p) => p.id == property.id);
-      _filteredProperties = _properties;
-    });
+  // ================= EDIT =================
+  Future<void> _editProperty(PropertyModel property) async {
+    final PropertyModel? updatedProperty =
+    await showModalBottomSheet<PropertyModel>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => EditPropertyPage(property: property),
+    );
+
+    if (updatedProperty != null) {
+      try {
+        await PropertyService.updateProperty(updatedProperty);
+        await _fetchProperties();
+      } catch (e) {
+        debugPrint("Erreur modification propriété : $e");
+      }
+    }
   }
 
+  // ================= DELETE =================
+  Future<void> _deleteProperty(PropertyModel property) async {
+    try {
+      await PropertyService.deleteProperty(property.id);
+      await _fetchProperties();
+    } catch (e) {
+      debugPrint("Erreur suppression propriété : $e");
+    }
+  }
+
+  // ================= UI =================
   @override
   Widget build(BuildContext context) {
+    final authState = ref.watch(authStateChangesProvider);
+    final user = authState.value;
+
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            const HeaderWidget(),
-            const SizedBox(height: 10),
-            Expanded(
-              child: Column(
-                children: [
-                  UserProfileHeader(
-                    userName: 'Jean Dupont',
-                    userEmail: 'jean@hotmail.com',
-                    propertiesCount: _properties.length,
-                  ),
-                  SearchAndAddBar(
-                    searchController: _searchController,
-                    onSearchChanged: _filterProperties,
-                    onAddPressed: _addProperty,
-                  ),
-                  Expanded(
-                    child: PropertyListView(
-                      properties: _filteredProperties,
-                      onEdit: _editProperty,
-                      onDelete: _deleteProperty,
-                    ),
-                  ),
-                ],
+      appBar: AppBar(title: const Text('Mon Profil')),
+
+      body: Column(
+        children: [
+          UserProfileHeader(
+            userName: user?.displayName ?? 'Utilisateur',
+            userEmail: user?.email ?? 'Email inconnu',
+            propertiesCount: _properties.length,
+          ),
+
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: TextField(
+              controller: _searchController,
+              onChanged: _filterProperties,
+              decoration: InputDecoration(
+                hintText: 'Rechercher un bien...',
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
             ),
-          ],
-        ),
+          ),
+
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : PropertyListView(
+              properties: _filteredProperties,
+              onEdit: _editProperty,
+              onDelete: _deleteProperty,
+            ),
+          ),
+        ],
       ),
-      // Appel du widget bottom_navbar_widget
+
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: Colors.blue,
+        child: const Icon(Icons.add),
+        onPressed: _openAddPropertyPopup,
+      ),
+
       bottomNavigationBar: BottomNavbarWidget(
         activeTab: 'profil',
         searchFocusNode: _searchFocusNode,
       ),
     );
-
-
   }
+
   @override
   void dispose() {
     _searchFocusNode.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 }

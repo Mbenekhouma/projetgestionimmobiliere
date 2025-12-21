@@ -1,5 +1,9 @@
 import 'dart:io';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../repositories/property_repository.dart';
+import 'dart:convert';
+import 'package:flutter/cupertino.dart';
+import 'package:http/http.dart' as http;
 import '../models/property_model.dart';
 
 class PropertyService {
@@ -57,37 +61,9 @@ class PropertyService {
     }
   }
 
-  /// Mise à jour d'une propriété existante
-  Future<bool> updateProperty({
-    required int id,
-    File? imageFile,
-    String? titre,
-    String? description,
-    String? categorie,
-    String? type,
-    double? prix,
-    String? adresse,
-    double? superficie,
-    String? statut,
-  }) async {
-    return await _repo.updateProperty(
-      id: id,
-      imageFile: imageFile,
-      titre: titre,
-      description: description,
-      categorie: categorie,
-      type: type,
-      prix: prix,
-      adresse: adresse,
-      superficie: superficie,
-      statut: statut,
-    );
-  }
 
-  /// Suppression d'une propriété
-  Future<bool> deleteProperty(int id) async {
-    return await _repo.deleteProperty(id);
-  }
+
+
 
   /// Filtre les propriétés par catégorie (vente ou location)
   Future<List<PropertyModel>> getPropertiesByCategorie(String categorie) async {
@@ -111,5 +87,129 @@ class PropertyService {
   Future<List<PropertyModel>> getAvailableProperties() async {
     final dataList = await _repo.getProperties(statut: 'disponible');
     return dataList.map((json) => PropertyModel.fromJson(json)).toList();
+  }
+
+  // API HAMETH
+
+  static const String baseUrl =
+      "http://10.0.2.2/back_senImmo/proprietes";
+
+  static Future<List<PropertyModel>> getPropertiesByUser(user) async {
+
+    if (user == null) {
+      throw Exception("Utilisateur non connecté");
+    }
+    final String proprietaireId = user.uid;
+
+    final response = await http.get(
+      Uri.parse("http://10.0.2.2/back_senImmo/proprietes/get_by_user.php?firebase_uid=$proprietaireId"),
+    );
+
+    debugPrint("GET BY USER STATUS: ${response.statusCode}");
+    debugPrint("GET BY USER BODY: ${response.body}");
+
+    if (response.statusCode == 200) {
+      try {
+        final decoded = jsonDecode(response.body);
+
+        if (decoded is Map<String, dynamic>) {
+          if (decoded.containsKey('data')) {
+            final List data = decoded['data'];
+            return data.map<PropertyModel>((e) => PropertyModel.fromJson(e)).toList();
+          } else if (decoded.containsKey('proprietes')) {
+            final List data = decoded['proprietes'];
+            return data.map<PropertyModel>((e) => PropertyModel.fromJson(e)).toList();
+          }
+        }
+        
+        if (decoded is List) {
+          return decoded
+              .map<PropertyModel>((e) => PropertyModel.fromJson(e))
+              .toList();
+        } else {
+          debugPrint("Réponse non attendue: $decoded");
+          throw Exception("Format de réponse invalide");
+        }
+      } catch (e) {
+        debugPrint("Erreur parsing JSON: $e");
+        throw Exception("Erreur parsing JSON");
+      }
+    } else {
+      throw Exception("Erreur chargement propriétés");
+    }
+  }
+
+
+  // ================= ADD =================
+  static Future<Map<String, dynamic>> addProperty(
+      PropertyModel property) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) throw Exception("Utilisateur non connecté");
+    
+    final Map<String, dynamic> body = property.toJson();
+    body['firebase_uid'] = user.uid;
+    body['proprietaire_id'] = user.uid; // Send as both to be safe
+      
+    final response = await http.post(
+      Uri.parse("$baseUrl/create.php"),
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: jsonEncode(body),
+    );
+
+    debugPrint("ADD STATUS: ${response.statusCode}");
+    debugPrint("ADD BODY: ${response.body}");
+
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body);
+    } else {
+      throw Exception("Erreur lors de l'ajout");
+    }
+  }
+
+  // ================= UPDATE =================
+  static Future<bool> updateProperty(PropertyModel property) async {
+    final response = await http.put(
+      Uri.parse("$baseUrl/update.php"),
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: jsonEncode({
+        "id": property.id,
+        ...property.toJson(),
+      }),
+    );
+
+    debugPrint("UPDATE STATUS: ${response.statusCode}");
+    debugPrint("UPDATE BODY: ${response.body}");
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return data["success"] == true;
+    } else {
+      throw Exception("Erreur lors de la modification");
+    }
+  }
+
+  // ================= DELETE =================
+  static Future<bool> deleteProperty(String id) async {
+    final response = await http.delete(
+      Uri.parse("$baseUrl/delete.php"),
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: jsonEncode({"id": id}),
+    );
+
+    debugPrint("DELETE STATUS: ${response.statusCode}");
+    debugPrint("DELETE BODY: ${response.body}");
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return data["success"] == true;
+    } else {
+      throw Exception("Erreur lors de la suppression");
+    }
   }
 }
