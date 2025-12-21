@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import '../models/property_model.dart';
+import '../services/property_service.dart';
 import '../widgets/bottom_navbar_widget.dart';
 import '../widgets/user_profile_header.dart';
-import '../widgets/search_and_add_bar.dart';
 import '../widgets/property_list_view.dart';
 import 'add_property_page.dart';
 import 'edit_property_page.dart';
-import 'home_screen.dart';
 
 class UserProfilePage extends StatefulWidget {
   const UserProfilePage({Key? key}) : super(key: key);
@@ -15,112 +14,111 @@ class UserProfilePage extends StatefulWidget {
   State<UserProfilePage> createState() => _UserProfilePageState();
 }
 
-
 class _UserProfilePageState extends State<UserProfilePage> {
   final FocusNode _searchFocusNode = FocusNode();
   final TextEditingController _searchController = TextEditingController();
 
-
-  String activeTab = 'accueil';
-  String selectedType = 'vente';
-  String selectedCategory = '';
-
-  List<PropertyModel> _properties = [
-    PropertyModel(
-      id: '1',
-      title: 'Appartement moderne',
-      address: 'Dakar, Plateau',
-      price: 150000,
-      type: 'Appartement',
-      surface: 70,
-      imageUrl: 'https://via.placeholder.com/150',
-    ),
-    PropertyModel(
-      id: '2',
-      title: 'Maison familiale',
-      address: 'Dakar, Mermoz',
-      price: 250000,
-      type: 'Maison',
-      surface: 120,
-        imageUrl: 'assets/images/studio10.jpg',
-    ),
-    PropertyModel(
-      id: '3',
-      title: 'Studio cosy',
-      address: 'Dakar, Almadies',
-      price: 90000,
-      type: 'Studio',
-      surface: 35,
-      imageUrl: 'assets/images/studio10.jpg' ,
-    ),
-  ];
-
+  List<PropertyModel> _properties = [];
   List<PropertyModel> _filteredProperties = [];
+
+  bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
-    _filteredProperties = _properties;
+    _fetchProperties();
   }
 
+  // ================= FETCH =================
+  Future<void> _fetchProperties() async {
+    setState(() => _isLoading = true);
+
+    try {
+      // ⚠️ ID utilisateur fixé à 3 pour l’instant
+      final properties = await PropertyService.getPropertiesByUser();
+
+      setState(() {
+        _properties = properties;
+        _filteredProperties = properties;
+      });
+    } catch (e) {
+      debugPrint("Erreur chargement propriétés : $e");
+    } finally {
+      setState(() => _isLoading = false);
+    }
+  }
+
+
+  // ================= FILTER =================
   void _filterProperties(String query) {
     setState(() {
       if (query.isEmpty) {
         _filteredProperties = _properties;
       } else {
-        _filteredProperties = _properties
-            .where((p) =>
-        p.title.toLowerCase().contains(query.toLowerCase()) ||
-            p.address.toLowerCase().contains(query.toLowerCase()) ||
-            p.type.toLowerCase().contains(query.toLowerCase()))
-            .toList();
+        _filteredProperties = _properties.where((p) {
+          return p.titre.toLowerCase().contains(query.toLowerCase()) ||
+              p.type.toLowerCase().contains(query.toLowerCase()) ||
+              p.categorie.toLowerCase().contains(query.toLowerCase()) ||
+              p.adresse.toLowerCase().contains(query.toLowerCase());
+        }).toList();
       }
     });
   }
 
-  void _addProperty() async {
-    final newProperty = await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const AddPropertyPage()),
+  // ================= ADD =================
+  Future<void> _openAddPropertyPopup() async {
+    final PropertyModel? newProperty =
+    await showModalBottomSheet<PropertyModel>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const AddPropertyPage(),
     );
 
     if (newProperty != null) {
-      setState(() {
-        _properties.add(newProperty);
-        _filteredProperties = _properties;
-      });
+      try {
+        await PropertyService.addProperty(newProperty);
+        await _fetchProperties();
+      } catch (e) {
+        debugPrint("Erreur ajout propriété : $e");
+      }
     }
   }
 
-
-  void _editProperty(PropertyModel property) async {
-    final updatedProperty = await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => EditPropertyPage(property: property)),
+  // ================= EDIT =================
+  Future<void> _editProperty(PropertyModel property) async {
+    final PropertyModel? updatedProperty =
+    await showModalBottomSheet<PropertyModel>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => EditPropertyPage(property: property),
     );
 
     if (updatedProperty != null) {
-      setState(() {
-        final index = _properties.indexWhere((p) => p.id == property.id);
-        if (index != -1) {
-          _properties[index] = updatedProperty;
-        }
-        _filteredProperties = _properties;
-      });
+      try {
+        await PropertyService.updateProperty(updatedProperty);
+        await _fetchProperties();
+      } catch (e) {
+        debugPrint("Erreur modification propriété : $e");
+      }
     }
   }
 
-  void _deleteProperty(PropertyModel property) {
-    setState(() {
-      _properties.removeWhere((p) => p.id == property.id);
-      _filteredProperties = _properties;
-    });
+  // ================= DELETE =================
+  Future<void> _deleteProperty(PropertyModel property) async {
+    try {
+      await PropertyService.deleteProperty(property.id);
+      await _fetchProperties();
+    } catch (e) {
+      debugPrint("Erreur suppression propriété : $e");
+    }
   }
 
+  // ================= UI =================
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Mon Profil')),
+
       body: Column(
         children: [
           UserProfileHeader(
@@ -128,13 +126,26 @@ class _UserProfilePageState extends State<UserProfilePage> {
             userEmail: 'jean@hotmail.com',
             propertiesCount: _properties.length,
           ),
-          SearchAndAddBar(
-            searchController: _searchController,
-            onSearchChanged: _filterProperties,
-            onAddPressed: _addProperty,
+
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: TextField(
+              controller: _searchController,
+              onChanged: _filterProperties,
+              decoration: InputDecoration(
+                hintText: 'Rechercher un bien...',
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ),
           ),
+
           Expanded(
-            child: PropertyListView(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : PropertyListView(
               properties: _filteredProperties,
               onEdit: _editProperty,
               onDelete: _deleteProperty,
@@ -142,19 +153,24 @@ class _UserProfilePageState extends State<UserProfilePage> {
           ),
         ],
       ),
-      // Appel du widget bottom_navbar_widget
+
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: Colors.blue,
+        child: const Icon(Icons.add),
+        onPressed: _openAddPropertyPopup,
+      ),
+
       bottomNavigationBar: BottomNavbarWidget(
         activeTab: 'profil',
         searchFocusNode: _searchFocusNode,
       ),
     );
-
-
   }
+
   @override
   void dispose() {
     _searchFocusNode.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 }
-
