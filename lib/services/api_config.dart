@@ -57,34 +57,34 @@ class ApiConfig {
   // serveur en ligne), une seule ligne sera modifiée → baseUrl.
   //
 
-  /// Endpoint pour créer un incident.
-  /// Côté serveur : fichier PHP "incident_create.php".
+  /// Endpoint pour créer un propriétaire.
+  /// Côté serveur : fichier PHP "proprietaire_create.php".
   ///
   /// Utilisation côté Flutter :
-  ///    final url = ApiConfig.createIncidentUrl();
+  ///    final url = ApiConfig.createProprietaireUrl();
   ///
-  static String createProprietaireUrl() => '$baseUrl/incident_create.php';
+  static String createProprietaireUrl() => '$baseUrl/proprietaire_create.php';
 
-  /// Endpoint pour lister tous les incidents (JSON).
-  /// Côté serveur : fichier "incident_list.php".
+  /// Endpoint pour lister tous les propriétaires (JSON).
+  /// Côté serveur : fichier "proprietaire_list.php".
   ///
   /// Exemple pédagogique :
   ///   - Flutter fait un GET sur cette URL,
   ///   - PHP récupère les données MySQL,
   ///   - renvoie un JSON,
-  ///   - Flutter convertit ce JSON en liste d'objets Incident.
+  ///   - Flutter convertit ce JSON en liste d'objets Proprietaire.
   ///
-  static String listProprietaire()   => '$baseUrl/incident_list.php';
+  static String listProprietaire()   => '$baseUrl/proprietaire_list.php';
 
-  /// Endpoint pour supprimer un incident.
-  /// Côté serveur : fichier "incident_delete.php".
+  /// Endpoint pour supprimer un propriétaire.
+  /// Côté serveur : fichier "proprietaire_delete.php".
   ///
   /// Exemple pédagogique :
   ///   - Flutter envoie un POST avec un ID,
-  ///   - PHP supprime l’entrée MySQL correspondante,
+  ///   - PHP supprime l'entrée MySQL correspondante,
   ///   - renvoie un message de confirmation.
   ///
-  static String deleteProprietaireUrl()  => '$baseUrl/incident_delete.php';
+  static String deleteProprietaireUrl()  => '$baseUrl/proprietaire_delete.php';
 
   /// Endpoint pour le détail d'une propriété.
   /// Dossier: back_senImmo/propriete_detail.php
