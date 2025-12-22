@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../providers/properties_mysql_stream_provider.dart';
 
-class CategoryWidget extends StatelessWidget {
+class CategoryWidget extends ConsumerWidget {
   final String selectedCategory;
   final Function(String) onSelect;
 
@@ -11,11 +13,14 @@ class CategoryWidget extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Récupérer les comptes réels depuis le provider
+    final counts = ref.watch(propertyCountsProvider);
+
     final List<Map<String, dynamic>> categories = [
-      {'id': 'maison', 'name': 'Maison', 'icon': '🏠', 'count': 245},
-      {'id': 'appartement', 'name': 'Appartement', 'icon': '🏢', 'count': 182},
-      {'id': 'studio', 'name': 'Studio', 'icon': '🏘️', 'count': 98},
+      {'id': 'maison', 'name': 'Maison', 'icon': '🏠', 'count': counts['maison'] ?? 0},
+      {'id': 'appartement', 'name': 'Appartement', 'icon': '🏢', 'count': counts['appartement'] ?? 0},
+      {'id': 'studio', 'name': 'Studio', 'icon': '🏘️', 'count': counts['studio'] ?? 0},
     ];
 
     return Padding(
@@ -91,10 +96,12 @@ class CategoryWidget extends StatelessWidget {
                           fontSize: 15.5,
                           color: isSelected ? Colors.indigo : Colors.black87,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        "${cat['count']} biens",
+                        "Total: ${cat['count']}",
                         style: const TextStyle(
                           color: Colors.indigo,
                           fontWeight: FontWeight.w500,

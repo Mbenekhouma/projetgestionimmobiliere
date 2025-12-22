@@ -37,13 +37,13 @@ class ApiConfig {
   /// Supprimer une propriété
   static String deletePropertyUrl() => '$baseUrl/api/delete_property.php';
 
-  /// Détail d'une propriété
+  /// Détail d'une propriété - ✅ Utilise désormais get_properties avec ID
   static String propertyDetailUrl(String id) =>
-      '$baseUrl/propriete_detail.php?propriete_id=$id';
+      '$baseUrl/api/get_properties.php?id=$id';
 
-  /// Propriétés par type
+  /// Propriétés par type - ✅ Utilise désormais get_properties avec filtre type
   static String propertiesByTypeUrl(String type) =>
-      '$baseUrl/proprietes_par_type.php?type=$type';
+      '$baseUrl/api/get_properties.php?type=$type';
 
   // ==========================================================================
   // 4. ENDPOINTS API PHP - PROPRIÉTAIRES
@@ -68,7 +68,19 @@ class ApiConfig {
   static String getImageUrl(String imageName) {
     if (imageName.isEmpty) return '';
     if (imageName.startsWith('http')) return imageName;
-    return '$uploadsUrl/$imageName';
+    
+    // Clean up if the name already contains the path (to avoid double paths)
+    String cleanName = imageName;
+    if (cleanName.contains('uploads/properties/')) {
+      cleanName = cleanName.split('uploads/properties/').last;
+    }
+    
+    // Ensure no leading slash to avoid double slash in concatenation
+    if (cleanName.startsWith('/')) {
+      cleanName = cleanName.substring(1);
+    }
+    
+    return '$uploadsUrl/$cleanName';
   }
 
   // ==========================================================================

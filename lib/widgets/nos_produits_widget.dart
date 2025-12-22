@@ -142,6 +142,8 @@ class _NosProduitsWidgetState extends State<NosProduitsWidget> {
               fontWeight: FontWeight.w500,
               height: 1.4,
             ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 6),
           Text(
@@ -151,6 +153,8 @@ class _NosProduitsWidgetState extends State<NosProduitsWidget> {
               fontWeight: FontWeight.bold,
               color: Colors.indigo,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 12),
 

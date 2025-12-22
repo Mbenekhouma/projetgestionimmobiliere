@@ -14,6 +14,7 @@ class PropertyRepository {
   // MÉTHODE 1 : getProperties() - ✅ AVEC EXCEPTIONS POUR DEBUG
   // ==========================================================================
   Future<List<Map<String, dynamic>>> getProperties({
+    String? id,
     String? search,
     String? categorie, // vente ou location
     String? type, // maison, studio ou appartement
@@ -23,6 +24,7 @@ class PropertyRepository {
       // Construction de l'URL avec les paramètres
       final uri = Uri.parse(ApiConfig.getPropertiesUrl()).replace(
         queryParameters: {
+          if (id != null && id.isNotEmpty) 'id': id,
           if (search != null && search.isNotEmpty) 'search': search,
           if (categorie != null && categorie.isNotEmpty) 'categorie': categorie,
           if (type != null && type.isNotEmpty) 'type': type,
@@ -138,7 +140,7 @@ class PropertyRepository {
       request.fields['adresse'] = adresse.trim();
 
       if (superficie != null) {
-        request.fields['superficie'] = superficie.toString();
+        request.fields['surface'] = superficie.toString();
       }
 
       final streamedResponse = await request.send();
@@ -154,16 +156,16 @@ class PropertyRepository {
 
           return {
             'id': data['id'],
-            'proprietaire_id': 2,
+            'proprietaire_id': proprietaireUid,
             'titre': titre,
             'categorie': categorie,
             'type': type,
             'statut': statut,
             'prix': prix,
             'adresse': adresse,
-            'superficie': superficie,
+            'surface': superficie,
             'description': description,
-            'imageurl': data['image'],
+            'image': data['image'], // ✅ Changé de imageurl à image pour cohérence
             'created_at': DateTime.now().toIso8601String(),
             'updated_at': DateTime.now().toIso8601String(),
           };
@@ -214,7 +216,7 @@ class PropertyRepository {
       if (type != null) request.fields['type'] = type;
       if (prix != null) request.fields['prix'] = prix.toString();
       if (adresse != null) request.fields['adresse'] = adresse.trim();
-      if (superficie != null) request.fields['superficie'] = superficie.toString();
+      if (superficie != null) request.fields['surface'] = superficie.toString();
       if (statut != null) request.fields['statut'] = statut;
 
       final streamedResponse = await request.send();

@@ -103,6 +103,35 @@ StreamProvider.autoDispose<List<PropertyModel>>((ref) {
 });
 
 // ============================================================================
+// PROVIDER : Compte des propriétés par type (maison, appartement, studio)
+// ============================================================================
+final propertyCountsProvider = Provider.autoDispose<Map<String, int>>((ref) {
+  final propertiesAsync = ref.watch(propertiesStreamProvider);
+  
+  return propertiesAsync.maybeWhen(
+    data: (list) {
+      final counts = {
+        'maison': 0,
+        'appartement': 0,
+        'studio': 0,
+      };
+      for (var p in list) {
+        final type = p.type.toLowerCase();
+        if (counts.containsKey(type)) {
+          counts[type] = (counts[type] ?? 0) + 1;
+        }
+      }
+      return counts;
+    },
+    orElse: () => {
+      'maison': 0,
+      'appartement': 0,
+      'studio': 0,
+    },
+  );
+});
+
+// ============================================================================
 // 📝 NOTES D'UTILISATION
 // ============================================================================
 //

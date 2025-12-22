@@ -29,19 +29,17 @@ class PropertyCard extends StatelessWidget {
             // ================= IMAGE =================
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: property.imageUrl != null &&
-                  property.imageUrl!.startsWith('http')
-                  ? Image.network(
-                property.imageUrl!,
+              child: Image.network(
+                property.imageUrlFormatee,
                 width: 80,
                 height: 80,
                 fit: BoxFit.cover,
-              )
-                  : Image.asset(
-                'assets/images/studio1.jpg',
-                width: 80,
-                height: 80,
-                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Image.asset(
+                  'assets/images/studio1.jpg',
+                  width: 80,
+                  height: 80,
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
 

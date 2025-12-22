@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../models/property_model.dart';
@@ -77,38 +79,77 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
 
   // ================= ADD =================
   Future<void> _openAddPropertyPopup() async {
-    final PropertyModel? newProperty =
-    await showModalBottomSheet<PropertyModel>(
+    final dynamic result =
+    await showModalBottomSheet<dynamic>(
       context: context,
       isScrollControlled: true,
       builder: (_) => const AddPropertyPage(),
     );
 
-    if (newProperty != null) {
+    if (result != null && result is Map) {
+      final PropertyModel model = result['model'];
+      final File? file = result['file'];
+
+      if (file == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Une photo est obligatoire")),
+        );
+        return;
+      }
+
+      setState(() => _isLoading = true);
       try {
-        await PropertyService.addProperty(newProperty);
+        final service = PropertyService();
+        await service.createProperty(
+          titre: model.titre,
+          description: model.description ?? '',
+          categorie: model.categorie ?? 'location',
+          type: model.type,
+          adresse: model.adresse,
+          prix: model.prix,
+          superficie: model.surface.toDouble(),
+          imageFile: file,
+        );
         await _fetchProperties();
       } catch (e) {
         debugPrint("Erreur ajout propriété : $e");
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("Erreur lors de l'ajout : $e")),
+          );
+        }
+      } finally {
+        if (mounted) setState(() => _isLoading = false);
       }
     }
   }
 
   // ================= EDIT =================
   Future<void> _editProperty(PropertyModel property) async {
-    final PropertyModel? updatedProperty =
-    await showModalBottomSheet<PropertyModel>(
+    final dynamic result = await showModalBottomSheet<dynamic>(
       context: context,
       isScrollControlled: true,
       builder: (_) => EditPropertyPage(property: property),
     );
 
-    if (updatedProperty != null) {
+    if (result != null && result is Map) {
       try {
-        await PropertyService.updateProperty(updatedProperty);
+        final PropertyModel model = result['model'];
+        final File? file = result['file'];
+
+        setState(() => _isLoading = true);
+        final service = PropertyService();
+        await service.updateProperty(model, imageFile: file);
         await _fetchProperties();
       } catch (e) {
         debugPrint("Erreur modification propriété : $e");
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("Erreur lors de la modification : $e")),
+          );
+        }
+      } finally {
+        if (mounted) setState(() => _isLoading = false);
       }
     }
   }

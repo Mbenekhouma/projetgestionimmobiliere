@@ -122,12 +122,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // === Détail propriété ===
-      GoRoute(
+       GoRoute(
         path: '/property/:id',
         name: 'property_detail',
         builder: (context, state) {
           final id = state.pathParameters['id']!;
-          return PropertyDetailScreen(propertyId: id);
+          final property = state.extra is PropertyModel ? state.extra as PropertyModel : null;
+          return PropertyDetailScreen(propertyId: id, property: property);
         },
       ),
     ],

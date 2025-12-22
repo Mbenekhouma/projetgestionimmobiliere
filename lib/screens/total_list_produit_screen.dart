@@ -166,7 +166,7 @@ class _TotalListProduitScreenState extends ConsumerState<TotalListProduitScreen>
               ClipRRect(
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
                 child: Image.network(
-                  bien.imageUrl ?? 'https://via.placeholder.com/400x200',
+                  bien.imageUrlFormatee,
                   width: double.infinity,
                   height: 180,
                   fit: BoxFit.cover,
@@ -233,19 +233,29 @@ class _TotalListProduitScreenState extends ConsumerState<TotalListProduitScreen>
                     const SizedBox(width: 16),
                     const Icon(Icons.category, size: 18, color: Color(0xFF6C63FF)),
                     const SizedBox(width: 6),
-                    Text(bien.type, style: const TextStyle(fontSize: 14)),
+                    Flexible(
+                      child: Text(
+                        bien.type,
+                        style: const TextStyle(fontSize: 14),
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      '${bien.prix.toStringAsFixed(0)} FCFA',
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF4CAF50)),
+                    Expanded(
+                      child: Text(
+                        '${bien.prix.toStringAsFixed(0)} FCFA',
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF4CAF50)),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     ElevatedButton(
-                      onPressed: () => context.push('/property/${bien.id}'),
+                      onPressed: () => context.push('/property/${bien.id}', extra: bien),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.indigo,
                         foregroundColor: Colors.white,

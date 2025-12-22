@@ -29,11 +29,30 @@ class PropertyModel {
   });
 
   factory PropertyModel.fromJson(Map<String, dynamic> json) {
-    // Gestion de la surface / superficie
-    final surfaceVal = json["surface"] ?? json["superficie"];
+    // 💡 DEBUG : Affiche cet utilisateur dans les logs pour voir les clés reçues
+    //debugPrint("🔍 [PropertyModel.fromJson] DONNÉS REÇUES : $json");
+
+    // Gestion de la surface / superficie (plusieurs noms possibles)
+    final surfaceVal = json["superficie"] ?? 
+                      json["surface"] ?? 
+                      json["superficie_m2"] ?? 
+                      json["superfice"] ?? // Typo courante
+                      json["surface_habitable"] ??
+                      0;
+                      
     final surfaceInt = (surfaceVal is String)
-        ? (int.tryParse(surfaceVal) ?? 0)
+        ? (int.tryParse(surfaceVal) ?? (double.tryParse(surfaceVal)?.toInt() ?? 0))
         : (surfaceVal as num?)?.toInt() ?? 0;
+
+    // Gestion de l'adresse (plusieurs noms possibles)
+    final adresseVal = json["adresse"] ?? 
+                      json["location"] ?? 
+                      json["localisation"] ??
+                      json["quartier"] ??
+                      json["emplacement"] ??
+                      json["lieu"] ?? 
+                      json["position"] ??
+                      'Adresse non spécifiée';
 
     // Gestion de l'image
     final imageUrlVal = json["imageurl"] ?? json["image"] ?? json["imageUrl"] ?? json['image_url'];
@@ -41,8 +60,8 @@ class PropertyModel {
     return PropertyModel(
       id: json["id"].toString(),
       proprietaireId: (json["proprietaire_id"] ?? json["firebase_uid"] ?? '').toString(),
-      titre: json["titre"] ?? '',
-      adresse: json["adresse"] ?? '',
+      titre: json["titre"] ?? 'Sans titre',
+      adresse: adresseVal.toString(),
       categorie: json["categorie"] ?? '',
       type: json["type"] ?? '',
       statut: json["statut"] ?? 'disponible',
@@ -50,7 +69,7 @@ class PropertyModel {
           ? (double.tryParse(json["prix"]) ?? 0)
           : (json["prix"] as num?)?.toDouble() ?? 0,
       surface: surfaceInt,
-      description: json["description"],
+      description: json["description"] ?? '',
       imageUrl: imageUrlVal?.toString(),
     );
   }
@@ -65,7 +84,7 @@ class PropertyModel {
     "prix": prix,
     "surface": surface,
     "description": description,
-    "imageurl": imageUrl,
+    "image": imageUrl, // ✅ Changé de imageurl à image pour correspondre aux attentes du backend
   };
 
   // ==========================================================================
@@ -76,9 +95,10 @@ class PropertyModel {
     if (imageUrl == null || imageUrl!.isEmpty) {
       return 'https://via.placeholder.com/400x300.png?text=Pas+d\'image';
     }
-    // Si c'est un chemin local ou network, on le retourne tel quel
-    // (Ajustez selon votre logique ApiConfig si besoin)
-    return imageUrl!;
+    final formattedUrl = ApiConfig.getImageUrl(imageUrl!);
+    // ignore: avoid_print
+    print('🖼️ [DEBUG] Image URL: $formattedUrl (from: $imageUrl)');
+    return formattedUrl;
   }
 
   String get adresseFormatee => adresse;

@@ -149,7 +149,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         final PageController _pageController = PageController();
 
                         return SizedBox(
-                          height: 400, // Increased height to prevent overflow
+                          height: 500, // Increased height significantly to prevent overflow
                           child: Stack(
                             alignment: Alignment.center,
                             children: [
@@ -158,6 +158,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 itemCount: properties.length,
                                 itemBuilder: (context, index) {
                                   final bien = properties[index];
+
                                   return Container(
                                     width: double.infinity,
                                     margin: const EdgeInsets.symmetric(horizontal: 16), // Padding for arrows
@@ -170,7 +171,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         crossAxisAlignment: CrossAxisAlignment.stretch,
                                         children: [
                                           Expanded(
-                                            flex: 3,
+                                            flex: 1, // Balanced flex to give more space to text
                                             child: ClipRRect(
                                               borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
                                               child: Image.network(
@@ -184,22 +185,52 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                             ),
                                           ),
                                           Expanded(
-                                            flex: 2,
+                                            flex: 1, // Balanced flex
                                             child: Padding(
                                               padding: const EdgeInsets.all(12.0),
                                               child: Column(
                                                 crossAxisAlignment: CrossAxisAlignment.start,
                                                 children: [
-                                                  Text(bien.titre, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                                  Text(
+                                                    bien.titre,
+                                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
                                                   const SizedBox(height: 4),
-                                                  Text(bien.adresseFormatee, style: const TextStyle(color: Colors.grey, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
-                                                  const SizedBox(height: 8),
-                                                  Text(bien.prixFormate, style: const TextStyle(color: Colors.indigo, fontWeight: FontWeight.bold, fontSize: 16)),
-                                                  const Spacer(),
+                                                  Text(
+                                                    bien.adresseFormatee,
+                                                    style: const TextStyle(color: Colors.grey, fontSize: 12),
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                  const SizedBox(height: 6),
+                                                  Row(
+                                                    children: [
+                                                      const Icon(Icons.square_foot, size: 14, color: Colors.indigo),
+                                                      const SizedBox(width: 4),
+                                                      Text(
+                                                        '${bien.surface} m²',
+                                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    bien.prixFormate,
+                                                    style: const TextStyle(color: Colors.indigo, fontWeight: FontWeight.bold, fontSize: 16),
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                  const SizedBox(height: 10),
                                                   SizedBox(
                                                     width: double.infinity,
                                                     child: ElevatedButton(
-                                                      onPressed: () => context.pushNamed('bien', extra: bien),
+                                                      onPressed: () => context.pushNamed(
+                                                        'property_detail',
+                                                        pathParameters: {'id': bien.id},
+                                                        extra: bien, // Passe l'objet complet
+                                                      ),
                                                       style: ElevatedButton.styleFrom(
                                                         backgroundColor: Colors.indigo,
                                                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -216,6 +247,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     ),
                                   );
                                 },
+
                               ),
                               
                               // Left Arrow

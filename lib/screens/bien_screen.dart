@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/property_model.dart';
+import '../services/api_config.dart';
 
 class BienScreen extends StatelessWidget {
   final dynamic bien; // Accept both PropertyModel and Map
@@ -63,7 +64,9 @@ class BienScreen extends StatelessWidget {
             Stack(
               children: [
                 Image.network(
-                  imageUrl ?? 'https://via.placeholder.com/400x300',
+                  (bien is PropertyModel) 
+                      ? bien.imageUrlFormatee 
+                      : ApiConfig.getImageUrl(imageUrl ?? ''),
                   width: double.infinity,
                   height: 300,
                   fit: BoxFit.cover,

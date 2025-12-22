@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../models/property_model.dart';
 
 class EditPropertyPage extends StatefulWidget {
@@ -21,19 +23,36 @@ class _EditPropertyPageState extends State<EditPropertyPage> {
   late TextEditingController prixController;
   late TextEditingController surfaceController;
   late TextEditingController descriptionController;
-  late TextEditingController imageUrlController;
+
+  File? _imageFile;
+  final ImagePicker _picker = ImagePicker();
 
   @override
   void initState() {
     super.initState();
     titleController = TextEditingController(text: widget.property.titre);
     adresseController = TextEditingController(text: widget.property.adresse);
-    categorieController = TextEditingController(text: widget.property.categorie ?? '');
+    categorieController =
+        TextEditingController(text: widget.property.categorie ?? '');
     typeController = TextEditingController(text: widget.property.type);
-    prixController = TextEditingController(text: widget.property.prix.toString());
-    surfaceController = TextEditingController(text: widget.property.surface.toString());
-    descriptionController = TextEditingController(text: widget.property.description ?? "");
-    imageUrlController = TextEditingController(text: widget.property.imageUrl ?? "");
+    prixController =
+        TextEditingController(text: widget.property.prix.toString());
+    surfaceController =
+        TextEditingController(text: widget.property.surface.toString());
+    descriptionController =
+        TextEditingController(text: widget.property.description ?? "");
+  }
+
+  Future<void> _pickImage() async {
+    final XFile? pickedFile = await _picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 80,
+    );
+    if (pickedFile != null) {
+      setState(() {
+        _imageFile = File(pickedFile.path);
+      });
+    }
   }
 
   @override
@@ -47,7 +66,55 @@ class _EditPropertyPageState extends State<EditPropertyPage> {
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const Text(
+            "Modifier la propriété",
+            style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.indigo),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+
+          // Image Selection & Preview
+          GestureDetector(
+            onTap: _pickImage,
+            child: Container(
+              height: 180,
+              decoration: BoxDecoration(
+                color: Colors.grey[100],
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                    color: Colors.grey[300]!, width: 2, style: BorderStyle.solid),
+              ),
+              child: _imageFile != null
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.file(_imageFile!, fit: BoxFit.cover),
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.network(
+                        widget.property.imageUrlFormatee,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: const [
+                            Icon(Icons.add_a_photo,
+                                size: 40, color: Colors.indigo),
+                            SizedBox(height: 8),
+                            Text("Cliquez pour changer la photo",
+                                style: TextStyle(color: Colors.indigo)),
+                          ],
+                        ),
+                      ),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 16),
+
           TextField(
             controller: titleController,
             decoration: const InputDecoration(labelText: "Titre"),
@@ -79,10 +146,6 @@ class _EditPropertyPageState extends State<EditPropertyPage> {
             maxLines: 2,
             decoration: const InputDecoration(labelText: "Description"),
           ),
-          TextField(
-            controller: imageUrlController,
-            decoration: const InputDecoration(labelText: "URL de l'image"),
-          ),
 
           const SizedBox(height: 20),
 
@@ -95,10 +158,12 @@ class _EditPropertyPageState extends State<EditPropertyPage> {
               ),
               const SizedBox(width: 8),
               ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.indigo,
+                ),
                 onPressed: () {
-                  Navigator.pop(
-                    context,
-                    PropertyModel(
+                  Navigator.pop(context, {
+                    'model': PropertyModel(
                       id: widget.property.id,
                       proprietaireId: widget.property.proprietaireId,
                       titre: titleController.text,
@@ -106,14 +171,20 @@ class _EditPropertyPageState extends State<EditPropertyPage> {
                       categorie: categorieController.text,
                       type: typeController.text,
                       statut: widget.property.statut,
-                      prix: double.tryParse(prixController.text) ?? widget.property.prix,
-                      surface: int.tryParse(surfaceController.text) ?? widget.property.surface,
-                      description: descriptionController.text.isEmpty ? null : descriptionController.text,
-                      imageUrl: imageUrlController.text.isEmpty ? null : imageUrlController.text,
+                      prix: double.tryParse(prixController.text) ??
+                          widget.property.prix,
+                      surface: int.tryParse(surfaceController.text) ??
+                          widget.property.surface,
+                      description: descriptionController.text.isEmpty
+                          ? null
+                          : descriptionController.text,
+                      imageUrl: widget.property.imageUrl,
                     ),
-                  );
+                    'file': _imageFile,
+                  });
                 },
-                child: const Text("Sauvegarder"),
+                child: const Text("Sauvegarder",
+                    style: TextStyle(color: Colors.white)),
               ),
             ],
           ),

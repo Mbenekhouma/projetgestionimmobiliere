@@ -109,7 +109,7 @@ class CategoryScreen extends ConsumerWidget {
               ClipRRect(
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
                 child: Image.network(
-                  bien.imageUrl ?? 'https://via.placeholder.com/400x200',
+                  bien.imageUrlFormatee,
                   width: double.infinity,
                   height: 180,
                   fit: BoxFit.cover,
@@ -149,29 +149,55 @@ class CategoryScreen extends ConsumerWidget {
                 Text(
                   bien.titre,
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(Icons.location_on, size: 16, color: Colors.indigo),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        bien.adresse,
+                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 Row(
                   children: [
                     const Icon(Icons.square_foot, size: 18, color: Color(0xFF6C63FF)),
                     const SizedBox(width: 6),
-                    Text('${bien.surface} m²', style: TextStyle(fontSize: 14, color: Colors.grey[700])),
+                    Expanded(
+                      child: Text(
+                        '${bien.surface} m²',
+                        style: TextStyle(fontSize: 14, color: Colors.grey[700]),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      '${bien.prix.toStringAsFixed(0)} FCFA',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF4CAF50),
+                    Expanded(
+                      child: Text(
+                        '${bien.prix.toStringAsFixed(0)} FCFA',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF4CAF50),
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     ElevatedButton(
-                      onPressed: () => context.push('/property/${bien.id}'),
+                      onPressed: () => context.push('/property/${bien.id}', extra: bien),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.indigo,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
